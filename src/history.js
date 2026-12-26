@@ -182,7 +182,10 @@ window.History = (map) => {
       'line-width': ['match', ['get', 'lt'], 6, 1.2, 7, 0, 2, 2, 3, 1.6, 4, 1.6, 5, 2.2, 2.6], 'line-dasharray': ['match', ['get', 'lt'], 6, ['literal', [3, 2]], 7, ['literal', [3, 2]], 3, ['literal', [4, 2]], 5, ['literal', [2, 1.5]], ['literal', [1, 0]]] } });
     map.addSource('hist-units', { type: 'geojson', data: fc, attribution: HA });
     map.addLayer({ id: 'hist-units-case', type: 'line', source: 'hist-units', filter: ['!=', ['get', 'k'], 'v'], paint: { 'line-color': '#fffbe8', 'line-width': 4, 'line-opacity': 0.75 } });
-    map.addLayer({ id: 'hist-units-line', type: 'line', source: 'hist-units', paint: { 'line-color': '#6b3f00', 'line-width': ['match', ['get', 'k'], 'v', 0.7, 1.8], 'line-opacity': ['match', ['get', 'k'], 'v', 0.6, 1], 'line-dasharray': [3, 2] } });
+    map.addLayer({ id: 'hist-units-line', type: 'line', source: 'hist-units', filter: ['!=', ['get', 'k'], 'v'], paint: { 'line-color': '#6b3f00', 'line-width': 1.8, 'line-dasharray': [3, 2] } });
+    // tarpukario valsčiai – ištisinė šviesi linija su tamsiu kraštu, kad matytųsi ir ant palydovinio vaizdo, ir ant šviesaus pagrindo
+    map.addLayer({ id: 'hist-vals-case', type: 'line', source: 'hist-units', filter: ['==', ['get', 'k'], 'v'], paint: { 'line-color': '#3a2a10', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.4, 11, 2.6], 'line-opacity': 0.55 } }, 'hist-units-case');
+    map.addLayer({ id: 'hist-vals-line', type: 'line', source: 'hist-units', filter: ['==', ['get', 'k'], 'v'], paint: { 'line-color': '#fff1c9', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 11, 1.3], 'line-opacity': 0.95 } }, 'hist-units-case');
     map.addLayer({ id: 'hist-occ-fill', type: 'fill', source: 'hist-occ', paint: { 'fill-color': '#c1121f', 'fill-opacity': 0.08 } });
     map.addLayer({ id: 'hist-occ-line', type: 'line', source: 'hist-occ', paint: { 'line-color': '#c1121f', 'line-width': 1.6, 'line-dasharray': [2, 1.5] } });
   }
@@ -279,7 +282,7 @@ window.History = (map) => {
   }
   async function toggle(v) {
     on = v; if (on) await ensure();
-    for (const l of ['hist-units-case', 'hist-units-line', 'hist-case', 'hist-fill', 'hist-line', 'hist-nb-fill', 'hist-nb-case', 'hist-nb-line', 'hist-occ-line', 'hist-occ-fill']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', on ? 'visible' : 'none');
+    for (const l of ['hist-units-case', 'hist-units-line', 'hist-vals-case', 'hist-vals-line', 'hist-case', 'hist-fill', 'hist-line', 'hist-nb-fill', 'hist-nb-case', 'hist-nb-line', 'hist-occ-line', 'hist-occ-fill']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', on ? 'visible' : 'none');
     if (!on) {
       $('#histPanel').hidden = true; document.body.classList.remove('hist-on'); document.body.classList.remove('hist-past');
       if (map.getLayer('valstybe-line')) { map.setPaintProperty('valstybe-line', 'line-dasharray', [1, 0]); map.setPaintProperty('valstybe-line', 'line-opacity', 0.95); map.setPaintProperty('valstybe-line', 'line-width', ['interpolate', ['linear'], ['zoom'], 6, 2.6, 12, 5]); window.themeLines?.(window.currentBase?.()); }

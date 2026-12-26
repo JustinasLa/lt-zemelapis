@@ -23,7 +23,7 @@
     apv: ['Apvirtimas', '#fdd835'], trau: ['Su traukiniu', '#000'], kt: ['Kiti įvykiai', '#9e9e9e'] };
   const VZL = {"u": ["zonoje tokių sklypų nėra", "201–2 500", "2 501–2 800", "2 801–3 000", "3 001–3 300", "3 301–3 600", "3 601–3 900", "3 901–4 500", "4 501–5 000", "5 001–6 000", "6 001–6 500", "6 501–8 000", "8 001–10 000", "10 001–15 000", "15 001–30 000", "30 001–100 000", "100 001–2 000 000"], "v": ["zonoje tokių sklypų nėra", "16–50", "51–65", "66–75", "76–90", "91–110", "111–130", "131–160", "161–300", "301–500", "501–700", "701–900", "901–1 400", "1 401–3 000", "3 001–6 000", "6 001–10 000", "10 001–52 000"], "k": ["zonoje tokių sklypų nėra", "37–50", "51–65", "66–75", "76–85", "86–100", "101–125", "126–160", "161–200", "201–300", "301–450", "451–650", "651–1 000", "1 001–1 500", "1 501–3 000", "3 001–6 000", "6 001–60 000"], "s": ["zonoje tokių sklypų nėra", "46–70", "71–110", "111–150", "151–190", "191–250", "251–330", "331–440", "441–570", "571–800", "801–1 100", "1 101–1 500", "1 501–3 000", "3 001–14 000"], "p": ["zonoje tokių sklypų nėra", "17–20", "21–27", "28–32", "33–40", "41–47", "48–55", "56–70", "71–90", "91–120", "121–180", "181–270", "271–390", "391–600", "601–1 200", "1 201–2 500", "2 501–40 000"]};
   const VZC = ['#ffffcc', '#fff3b0', '#ffe795', '#fed976', '#fec45f', '#feb24c', '#fd9f44', '#fd8d3c', '#fc6c32', '#fc4e2a', '#ef3b2c', '#e31a1c', '#cc0c22', '#b10026', '#8c0028', '#67001f'];
-  const VZ = [[0, 'rgba(0,0,0,0)'], ...VZC.map((c, i) => [i + 1, c])];
+  const VZ = [[0, '#9aa0a6'], ...VZC.map((c, i) => [i + 1, c])];  // 0 – gyvenamųjų vertė zonoje nenustatyta (pilka, ne tuščia)
   const POP = [[0, '#fff5eb'], [5, '#fee6ce'], [20, '#fdd0a2'], [50, '#fdae6b'], [100, '#fd8d3c'], [300, '#f16913'], [1000, '#d94801'], [3000, '#a63603'], [8000, '#7f2704']];
 
   // file – data/tem/<file>.json.gz; keys – rodomos rūšys (k), jei vienas failas dalijamas į kelis sluoksnius
@@ -75,7 +75,7 @@
     // be meniu eilutės – įjungiama iš Statistika → Gyventojai → „Tankis detaliau“
     { menu: '#ribosPanel', group: 'Nekilnojamojo turto kadastras', open: false, items: [
       { id: 'vz', file: 'verciu-zonos', label: 'Žemės vertė pagal verčių zonas', hint: '1 558 zonos su numeriais · aro kaina', type: 'fill', steps: VZ, opacity: 0.55,
-        classes: Object.fromEntries(VZL.v.slice(1).map((t, i) => [i + 1, [t + ' €/a', VZC[i]]])),
+        classes: { ...Object.fromEntries(VZL.v.slice(1).map((t, i) => [i + 1, [t + ' €/a', VZC[i]]])), 99: ['gyvenamųjų vertė nenustatyta', '#9aa0a6'] },
         about: 'Registrų centro masinio žemės vertinimo (vertinimo data 2025-08-01, galioja nuo 2026 m.) verčių zonos. Spalva – gyvenamųjų teritorijų žemės vidutinė 1 aro vertė zonoje; paspaudus zoną matyti ir kitų žemės grupių (žemės ūkio, komercinės, sodų, pramonės) vertės. Ribos perkeltos iš valstybės ataskaitos žemėlapio (M 1:770 000), todėl tikslumas ~100–300 m. Zonų numeriai ir orientacinė aro vertė apskaičiuoti pagal visų 60 savivaldybių ataskaitų vertinimo modelius (zonų koeficientai, bazinė kaina, ploto pataisa); numeriai nuskaityti nuo ataskaitų žemėlapių, todėl pavienėse zonose galimos klaidos, o ~2 % zonų numerio neturi. Tikslią konkretaus sklypo vertę rodo Registrų centro paieška pagal unikalų numerį.' },
       { id: 'kv', file: 'kadastro-vietoves', label: 'Kadastro vietovės', hint: '1 423 · pagal sklypų numerius', type: 'fill', classes: { v: ['Kadastro vietovė', '#7b2cbf'] }, color: '#7b2cbf', opacity: 0.05,
         about: 'Kadastro vietovė – teritorija, pagal kurią numeruojami žemės sklypai: pirmi 4 sklypo kadastro numerio skaitmenys yra vietovės kodas (pvz. 4400-1234-5678 → 4400). Ribos atkurtos iš visų sklypų (~30 m tikslumu), tarpai tarp sklypų priskirti artimiausiai vietovei.' }
@@ -175,7 +175,8 @@
       const key = 'tem:' + l.id;
       if (!show) { LegendDock.remove(key); return; }
       const cls = l.chips ? l.chips.filter(c => l.active?.has(c[0])).map(c => l.classes[c[0]]) : Object.values(l.classes);
-      const html = `<ul class="geo-sw">${cls.map(([t, c]) => `<li><i style="background:${c}${l.type === 'circle' ? ';border-radius:50%' : ''}"></i>${esc(t)}</li>`).join('')}</ul>`;
+      // dviem stulpeliais, bet skaitoma iš viršaus žemyn: kairysis stulpelis – pirma pusė, dešinysis – antra
+      const html = `<ul class="geo-sw" style="--rows:${Math.ceil(cls.length / 2)}">${cls.map(([t, c]) => `<li><i style="background:${c}${l.type === 'circle' ? ';border-radius:50%' : ''}"></i>${esc(t)}</li>`).join('')}</ul>`;
       LegendDock.set(key, { match: `^tem-${l.id}(-|$)`, title: l.chips ? l.chips.filter(c => l.active?.has(c[0])).map(c => c[1]).join(', ') : l.label, html, about: l.about });
     }
 
