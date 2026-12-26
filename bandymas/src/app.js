@@ -235,7 +235,8 @@ async function init() {
       'Triukšmas ir oro tarša', 'Upės, ežerai ir pakrantės', 'Miškai ir medžioklė', 'Orai, oro kokybė ir poilsis gamtoje', 'Vanduo ir pavojai', 'Klimatas'],
       { title: 'Žemės gelmės', items: ['Geologija', 'Požeminis vanduo', 'Naudingosios iškasenos'] });
     menuOrder('#netPanel', ['Melioracija', 'Smulkesni tinklai']);
-    menuOrder('#histDrop', ['Kultūra ir atmintis', 'Kultūros paveldas (dabar saugomas)', 'Seni žemėlapiai ir nuotraukos']);
+    menuOrder('#histDrop', ['Seni žemėlapiai ir nuotraukos', 'Istoriniai administraciniai vienetai']);
+    menuOrder('#cultPanel', ['Lankytinos vietos', 'Kultūros paveldas (saugomas)', 'Holokausto atmintis', 'Etnografiniai regionai']);
     const lg = document.getElementById('lidarGrp');
     if (lg) { const upd = () => { const n = lg.querySelectorAll('input:checked').length; lg.querySelector('.geo-n').textContent = n ? `(${n})` : ''; if (n) lg.open = true; }; lg.addEventListener('change', upd); setTimeout(upd, 1500); }
   } catch (e) { console.warn('meniu tvarka', e); }

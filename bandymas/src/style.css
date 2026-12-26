@@ -949,3 +949,4 @@ details.src-more[open]>summary{margin-bottom:4px}
 .ov-more>summary{cursor:pointer;color:var(--accent,#f2b705);font-size:12px;display:inline}
 .ov-more[open] ~ .ov-short,.ov-more[open]{display:block}
 .ov-links{font-size:12.5px;margin:6px 0}
+.road-in-about{margin-top:14px;padding-top:10px;border-top:1px solid var(--line,#3a3936)}
