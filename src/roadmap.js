@@ -28,11 +28,12 @@ window.ROADMAP = [
     ['Viešieji pirkimai', 'pagal savivaldybes'], ['Gyventojų projekcijos ir migracija', ''], ['Palyginimas su Latvija ir Estija', '']] },
   { name: 'Valdžia ir rinkimai', menu: 'Valdžia', items: [
     ['Seimo rinkimai 2008 ir 2012 m.', 'VRK archyve – tik pagal tuometes apygardas'], ['Merai ir tarybos iki 2011 m.', ''], ['Apygardų ribų pokyčiai', '']] },
-  { name: 'Istorija ir kultūra', menu: 'Istorija', items: [
-    ['Tikslesnės istorinės sienos', ''], 
-    ['Tarmės ir patarmės', ''], ['Etninė sudėtis', '2021 m. ir istoriniai surašymai'], 
+  { name: 'Istorija', menu: 'Istorija', items: [
+    ['Tikslesnės istorinės sienos', ''], ['Bajorų dvarai ir didikų valdos', 'dvarai taškais, didžiųjų giminių valdos'],
     ['Tremties keliai', ''], ['Išnykę kaimai', ''], ['Seni žemėlapiai sluoksniu', '1930-ųjų WIG (1944 m. aerofotos, istoriniai planai ir sovietinis topografinis jau yra)'],
     ['Istorinės savivaldybių ribos', '1990–2000 m.']] },
+  { name: 'Kultūra ir paveldas', menu: 'Kultūra', items: [
+    ['Tarmės ir patarmės', ''], ['Etninė sudėtis', '2021 m. ir istoriniai surašymai'], ['Muziejų nuotraukos ir darbo laikas', '']] },
   { name: 'Valstybės paslaugos', menu: 'Paslaugos', items: [
     ['Daugiau gyvenimo situacijų', 'su žingsniais ir terminais'], ['Įstaigos žemėlapyje', 'Sodra, VMI, Regitra, seniūnijos ir kt.'],
     ['„Ką daryti su šiuo sklypu“', 'nuorodos į reikiamas paslaugas']] },
@@ -46,8 +47,8 @@ window.ROADMAP = [
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const list = items => `<ul class="road-list">${items.map(([t, d]) => `<li>${esc(t)}${d ? ` <small>${esc(d)}</small>` : ''}</li>`).join('')}</ul>`;
   const panel = document.getElementById('roadPanel');
-  if (panel) panel.innerHTML = `<h2>Ruošiama</h2><p class="hint">Kas atsiras žemėlapyje. Tvarka gali keistis – pasiūlymai laukiami.</p>` +
-    ROADMAP.map(s => `<details class="road-sec"><summary>${esc(s.name)} <b>${s.items.length}</b></summary>${list(s.items)}</details>`).join('');
+  if (panel) panel.innerHTML = `<details class="geo-grp road-all"><summary>Ruošiama – kas atsiras žemėlapyje <span class="geo-n">(${ROADMAP.reduce((a, s) => a + s.items.length, 0)})</span></summary><p class="hint">Tvarka gali keistis – pasiūlymai laukiami.</p>` +
+    ROADMAP.map(s => `<details class="road-sec"><summary>${esc(s.name)} <b>${s.items.length}</b></summary>${list(s.items)}</details>`).join('') + '</details>';
   if (panel) panel.insertAdjacentHTML('beforeend', '');
   // kiekvieno skyriaus apačioje – „Netrukus šiame skyriuje“ (pridedama atidarant meniu, nes kai kurie skydeliai pildomi vėliau)
   document.querySelectorAll('#menu .menu-item').forEach(mi => {

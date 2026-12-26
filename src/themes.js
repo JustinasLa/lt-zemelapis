@@ -65,7 +65,7 @@
       { id: 'acc', file: 'eismas', label: 'Eismo įvykiai 2023 m.', hint: '24 142 įvykiai; toli – tankio žemėlapis', type: 'circle', heat: true, classes: EV, color: K(EV),
         about: 'Visi policijos užregistruoti 2023 m. eismo įvykiai. Nutolinus rodoma, kur jų daugiausia; priartinus – kiekvienas įvykis (didesnis taškas – žuvo ar buvo sužeista žmonių).' }
     ] },
-    { menu: '#histDrop', group: 'Kultūros paveldas (dabar saugomas)', items: [
+    { menu: '#cultPanel', group: 'Kultūros paveldas (saugomas)', items: [
       { id: 'pv1', file: 'paveldas', chips: [['pil', 'Piliakalniai, pilys'], ['arc', 'Senovės gyvenvietės, akmenys'], ['kap', 'Kapinės, pilkapiai']], label: 'Senovė', type: 'circle', classes: PAV, color: K(PAV),
         about: 'Piliakalniai – kalvos, kuriose I tūkstantmetyje – XIV a. stovėjo medinės pilys. Duomenys – Kultūros vertybių registras.' },
       { id: 'pv2', file: 'paveldas', chips: [['baz', 'Bažnyčios, sinagogos'], ['dvr', 'Dvarai, rūmai'], ['prk', 'Parkai']], label: 'Bažnyčios ir dvarai', type: 'circle', classes: PAV, color: K(PAV) },
