@@ -168,7 +168,7 @@
           o.setTransform(1, 0, 0, 1, 0, 0); const d = o.getImageData(0, 0, W, W), a = d.data;
           for (let i = 0; i < a.length; i += 4) {
             const r = a[i], g = a[i + 1], b = a[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), lum = 0.3 * r + 0.59 * g + 0.11 * b;
-            if (mx - mn < 42 && lum > 168) a[i + 3] = Math.round(a[i + 3] * Math.min(1, Math.max(0, (232 - lum) / 64)));
+            if (mx - mn < 28 && lum > 196) a[i + 3] = Math.round(a[i + 3] * Math.min(1, Math.max(0, (238 - lum) / 42)));
           }
           o.putImageData(d, 0, 0);
         }
