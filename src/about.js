@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-26', 'Miestų ir miestelių planai XVIII–XIX a. vėl rodomi (perprojektuojami iš LKS-94 plytelių), iš toli matyti rėmeliai, kur jų yra; 1944 m. aerofotonuotraukos – nuo mažesnio mastelio. Muziejai, piliakalniai, religinis paveldas ir Holokausto vietos – vektoriniai taškai su aprašymu ir nuorodomis. Paveldo objektų ilgi pavadinimai sutrumpinti, kortelėje – nuoroda į registrą ir Vikipediją.'],
     ['2026-12-26', 'Tarpukario apskritys ir valsčiai – tikri vektoriniai kontūrai (spalvinimas pasirinktinai) ir istorijos režime 1918–1940 m. kaip vidiniai vienetai; istorijos režime ir įjungus tarpukario ribas dabartinės ribos paslepiamos.'],
     ['2026-12-26', 'Rinkimai 2009–2015: 2015 m. tarybos ir pirmieji tiesioginiai merai (su II turu), 2011 m. tarybos, 2014 ir 2009 m. Prezidento, 2014 ir 2009 m. Europos Parlamento rinkimai – rinkimų režime savivaldybių lygiu ir istorijos režimo savivaldybės kortelėje (VRK archyvas).'],
     ['2026-12-26', 'Istorija: naujas laikotarpis „Baltų gentys“ (98–1236 m.) – aisčiai, pirmasis Lietuvos paminėjimas 1009 m., 1219 m. sutartis; lietuvių, žemaičių, kuršių, žiemgalių, sėlių, latgalių, skalvių, nadruvių, prūsų ir jotvingių žemės (apytiksliai). Valdžia: dabartinė valdančioji dauguma ir Seimo frakcijos, 2027 m. valstybės biudžetas pagal ministerijų sritis ir pokytis nuo 2026 m.'],
