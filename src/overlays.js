@@ -139,10 +139,12 @@
   if (window.maplibregl && !window.__ovlksProto) {
     window.__ovlksProto = true;
     maplibregl.addProtocol('ovlks', async (params, ac) => {
-      const m = params.url.match(/^ovlks:\/\/(.+)\/(\d+)\/(\d+)\/(\d+)$/); const base = 'https://' + m[1], z = +m[2], X = +m[3], Y = +m[4], W = 256;
+      const m0 = params.url.match(/^ovlks:\/\/(sheet|clean)\//), clean = m0?.[1] === 'clean';
+      const m = params.url.replace(/^ovlks:\/\/(sheet|clean)\//, 'ovlks://').match(/^ovlks:\/\/(.+)\/(\d+)\/(\d+)\/(\d+)$/); const base = 'https://' + m[1], z = +m[2], X = +m[3], Y = +m[4], W = 256;
       const C = [[X, Y], [X + 1, Y], [X, Y + 1], [X + 1, Y + 1]].map(([x, y]) => wgs2lks(...t2ll(x, y, z)));
       const xs = C.map(c => c[0]), ys = C.map(c => c[1]), span = Math.max(...xs) - Math.min(...xs);
-      let L = LKS_LODS.findIndex(r => r <= span / W * 1.4); if (L < 0) L = LKS_LODS.length - 1;
+      // ne smulkiau nei 9 lygis (1,3 m/px): 10–11 lygiuose talpykloje kiti, kitaip sulygiuoti lapai – priartinus planas „pasislinkdavo“
+      let L = LKS_LODS.findIndex(r => r <= span / W * 1.4); if (L < 0 || L > 9) L = 9;
       let res = LKS_LODS[L], c0 = Math.floor((Math.min(...xs) - LKS_O[0]) / (W * res)), c1 = Math.floor((Math.max(...xs) - LKS_O[0]) / (W * res));
       let r0 = Math.floor((LKS_O[1] - Math.max(...ys)) / (W * res)), r1 = Math.floor((LKS_O[1] - Math.min(...ys)) / (W * res));
       if ((c1 - c0 + 1) * (r1 - r0 + 1) > 16) throw new Error('per daug plytelių');
@@ -161,6 +163,15 @@
         const ia = d / det, ib = -b / det, ic = -c / det, id = a / det;
         o.setTransform(ia, ib, ic, id, -(ia * p0[0] + ic * p0[1]), -(ib * p0[0] + id * p0[1]));
         o.imageSmoothingQuality = 'high'; o.drawImage(cv, 0, 0);
+        if (clean) {
+          // „be lapo“: šviesus popierius ir paraštės tampa permatomi, lieka rašalas ir spalvoti plotai (kvartalai, vanduo, sodai)
+          o.setTransform(1, 0, 0, 1, 0, 0); const d = o.getImageData(0, 0, W, W), a = d.data;
+          for (let i = 0; i < a.length; i += 4) {
+            const r = a[i], g = a[i + 1], b = a[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), lum = 0.3 * r + 0.59 * g + 0.11 * b;
+            if (mx - mn < 42 && lum > 168) a[i + 3] = Math.round(a[i + 3] * Math.min(1, Math.max(0, (232 - lum) / 64)));
+          }
+          o.putImageData(d, 0, 0);
+        }
       }
       return { data: await (await out.convertToBlob({ type: 'image/png' })).arrayBuffer() };
     });
@@ -206,7 +217,8 @@
       if (legCache.has(it.id)) return legCache.get(it.id);
       let h = '';
       try {
-        if (it.leg) h = it.leg;
+        if (it.lks) h = `<label class="row"><input type="checkbox" class="plan-sheet"${planSheet ? ' checked' : ''}> Rodyti visą lapą (su paraštėmis ir popieriumi)</label><p class="ld-txt">Be lapo – matosi tik plano piešinys ant dabartinio vaizdo. Iš toli – mėlyni rėmeliai rodo, kur planų yra.</p>`;
+        else if (it.leg) h = it.leg;
         else if (it.wms) h = (it.legLayers || it.layers).split(',').map(l => `<img loading="lazy" alt="" src="${it.wms}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&FORMAT=image/png&LAYER=${encodeURIComponent(l)}&STYLE=&TRANSPARENT=true&LAYERTITLE=FALSE&ITEMFONTSIZE=18&ITEMFONTCOLOR=%23ECEBE8&SYMBOLWIDTH=13&SYMBOLHEIGHT=8&BOXSPACE=1&SYMBOLSPACE=1.3&LAYERSPACE=1&ICONLABELSPACE=2.6&DPI=96" onload="this.style.width=(this.naturalWidth/2)+'px'">`).join('') + (it.leg2 || '');
         else if (it.arc) {
           const j = await (await fetch(`${it.arc}/MapServer/legend?f=json`)).json();
@@ -234,6 +246,13 @@
     // ---- sluoksniai ----
     const gjData = new Map(); let CULT = null;
     window.ltHideModern = () => on.has('tarp');
+    let planSheet = false; try { planSheet = localStorage.getItem('ltz-plan-sheet') === '1'; } catch { }
+    document.addEventListener('change', e => {
+      if (!e.target.classList?.contains('plan-sheet')) return;
+      planSheet = e.target.checked; try { localStorage.setItem('ltz-plan-sheet', planSheet ? '1' : '0'); } catch { }
+      legCache.delete('oplan');
+      if (map.getLayer('ov-oplan')) { map.removeLayer('ov-oplan'); map.removeSource('ov-oplan'); addLayer(ITEMS.get('oplan')); }
+    });
     let tarpFill = false; try { tarpFill = localStorage.getItem('ltz-tarp-fill') === '1'; } catch { }
     document.addEventListener('change', e => {
       if (!e.target.classList?.contains('tarp-fill')) return;
@@ -418,7 +437,7 @@
         return;
       }
       const z = it.fixz;
-      map.addSource(id, { type: 'raster', tiles: [it.lks ? 'ovlks://' + it.lks.replace(/^https:\/\//, '') + '/{z}/{x}/{y}' : viaOvx(tileUrl(it), it.clip)], tileSize: 256, minzoom: z || 0, maxzoom: z || it.maxz || 19, attribution: it.attr });
+      map.addSource(id, { type: 'raster', tiles: [it.lks ? 'ovlks://' + (planSheet ? 'sheet/' : 'clean/') + it.lks.replace(/^https:\/\//, '') + '/{z}/{x}/{y}' : viaOvx(tileUrl(it), it.clip)], tileSize: 256, minzoom: z || 0, maxzoom: z || it.maxz || 19, attribution: it.attr });
       map.addLayer({ id, type: 'raster', source: id, minzoom: z ? z - 0.01 : (it.minz || 0), paint: { 'raster-opacity': it.opacity ?? 0.85, 'raster-fade-duration': 150, ...(it.sat ? { 'raster-saturation': it.sat, 'raster-contrast': 0.12 } : {}) } }, before());
     }
     function untiledView(it, layers = it.layers, clip = it.clip) {
