@@ -945,3 +945,7 @@ details.src-more[open]>summary{margin-bottom:4px}
 .gov ul.members li{break-inside:avoid;padding:2px 0}
 .gov ul.members li small{display:block;font-size:10.5px;color:var(--muted);line-height:1.2}
 .gov-sub{margin:4px 0 10px}.gov-sub>details.party{margin-left:8px}
+.ov-desc{font-size:12.5px;line-height:1.45;margin:4px 0 8px}
+.ov-more>summary{cursor:pointer;color:var(--accent,#f2b705);font-size:12px;display:inline}
+.ov-more[open] ~ .ov-short,.ov-more[open]{display:block}
+.ov-links{font-size:12.5px;margin:6px 0}

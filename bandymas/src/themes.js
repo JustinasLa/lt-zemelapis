@@ -197,8 +197,10 @@
       pop: p => `<h3>${fmtN(p.v)} gyv.</h3><p class="hint">Gyventojų šiame 1 × 1 km kvadrate (2021 m. surašymas).</p>`
     };
     const istCard = p => `<h3>${esc(p.n || IST[p.k]?.[0] || '')}</h3>${row('Rūšis', esc(IST[p.k]?.[0] || ''))}`;
-    const pvCard = p => `<h3>${esc(p.n)}</h3>${row('Grupė', esc(PAV[p.k]?.[0] || ''))}${row('Unikalus kodas', esc(p.c || ''))}
-      ${p.c ? `<p class="hint"><a href="https://kvr.kpd.lt/heritage/Pages/KVRDetail.aspx?lang=lt&MC=${encodeURIComponent(p.c)}" target="_blank" rel="noopener">Kultūros vertybių registre ↗</a></p>` : ''}`;
+    // ilgi registro pavadinimai: antraštėje – sutrumpintas, visas – po ja; nuorodos į registrą ir Vikipediją
+    const pvCard = p => { const n = p.n || '', sh = n.length > 80 ? n.slice(0, 76).replace(/\s\S*$/, '') + '…' : n;
+      return `<h3>${esc(sh)}</h3>${sh !== n ? `<p class="ov-desc">${esc(n)}</p>` : ''}${row('Grupė', esc(PAV[p.k]?.[0] || ''))}${row('Unikalus kodas', esc(p.c || ''))}
+      <p class="ov-links">${p.c ? `<a href="https://kvr.kpd.lt/heritage/Pages/KVRDetail.aspx?lang=lt&MC=${encodeURIComponent(p.c)}" target="_blank" rel="noopener">Kultūros vertybių registre (aprašas, nuotraukos) ↗</a> · ` : ''}<a href="https://lt.wikipedia.org/w/index.php?search=${encodeURIComponent(n.split(/[,(]/)[0].slice(0, 80))}" target="_blank" rel="noopener">Vikipedija ↗</a></p>`; };
     const SRC = { saug: 'VSTT saugomų teritorijų kadastras', nat: 'VSTT, Natura 2000', gpo: 'VSTT saugomų teritorijų kadastras', unesco: 'VSTT saugomų teritorijų kadastras',
       flood: 'Aplinkos apsaugos agentūra', kv: 'Registrų centras (sklypai, CC BY 4.0), apdorota', bath: 'Higienos institutas', acc: 'Policijos departamentas (EIIS)', pop: 'Valstybės duomenų agentūra' };
     const title = l => l.file === 'paveldas' ? 'Kultūros paveldas' : DEFS.find(g => g.items.includes(l)).group;
@@ -238,7 +240,7 @@
       const p = h.properties, l = ALL.find(x => h.layer.id.startsWith(lid(x) + '-'));
       const t = l?.id === 'pop' ? `${fmtN(p.v)} gyv./km²` : l?.id === 'flood' ? FLOOD[p.r]?.[0] : l?.id === 'acc' ? `${EV[p.k]?.[0] || ''} · ${p.t || ''}` : p.n || l?.classes?.[p.k]?.[0];
       if (!t) return false;
-      tip.textContent = t; tip.style.transform = `translate(${e.point.x + 14}px, ${e.point.y + 14}px)`; tip.hidden = false;
+      tip.textContent = t.length > 70 ? t.slice(0, 66).replace(/\s\S*$/, '') + '…' : t; tip.style.transform = `translate(${e.point.x + 14}px, ${e.point.y + 14}px)`; tip.hidden = false;
       map.getCanvas().style.cursor = 'pointer';
       return true;
     }

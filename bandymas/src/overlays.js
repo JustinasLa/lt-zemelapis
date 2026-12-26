@@ -64,15 +64,15 @@
         attr: 'Lietuvos etnografiniai regionai – Lietuvos nacionalinis kultūros centras (geoportal.lt)', about: 'Etnografinių regionų ribos, nustatytos pagal Etninės kultūros globos tarybos patvirtintą žemėlapį (seniūnijų tikslumu). Paspaudus – regiono pavadinimas.' },
       { id: 'tarp', t: 'Tarpukario apskritys ir valsčiai', d: 'Lietuvos administracinis suskirstymas 1919–1940 m.', gj: 'data/istorija/tarpukaris.json',
         attr: 'Tarpukario Lietuvos administracinis suskirstymas (geoportal.lt)', about: 'Tarpukario Lietuvos apskritys ir valsčiai, įskaitant Klaipėdos kraštą ir Lenkijos okupuotą Vilniaus kraštą. Paspaudus – valsčius ir apskritis. Ribos – vektorinės (iš geoportal.lt duomenų), todėl ryškios bet kuriame mastelyje.' },
-      { id: 'muz', t: 'Muziejai', wms: G + 'lietuvos_muziejai', layers: 'muziejai', attr: 'Lietuvos muziejų žemėlapis (geoportal.lt)', about: 'Lietuvos muziejai ir jų padaliniai. Paspaudus – pavadinimas, adresas ir nuoroda.' },
-      { id: 'pil', t: 'Piliakalniai', wms: G + 'lietuvos_piliakalniai', layers: 'piliakalniai', attr: 'Lietuvos piliakalniai (geoportal.lt)', about: 'Lietuvos piliakalniai – medinių pilių ir gyvenviečių vietos (I tūkst. pr. Kr. – XIV a.).' },
-      { id: 'rel', t: 'Religinis paveldas', d: 'bažnyčios, cerkvės, sinagogos, kenesos, mečetės', wms: G + 'lietuvos_religinis_paveldas', layers: 'religinis_paveldas', attr: 'Lietuvos religinis paveldas (geoportal.lt)', about: 'Įvairių konfesijų maldos namai ir religinio paveldo objektai.' },
-      { id: 'hol', t: 'Holokausto vietos', d: 'žudynių vietos ir getai', wms: G + 'holokausto_zemelapis', layers: 'zudyniu_vietos,getai', attr: 'Holokausto vietos Lietuvoje (geoportal.lt)', about: 'Holokausto aukų žudynių vietos ir getai Lietuvoje 1941–1944 m.' }
+      { id: 'muz', t: 'Muziejai', pts: 'muz', col: '#7e57c2', attr: 'Lietuvos muziejų žemėlapis (geoportal.lt)', about: 'Lietuvos muziejai ir jų padaliniai. Paspaudus – pavadinimas, adresas, paslaugos ir nuoroda.' },
+      { id: 'pil', t: 'Piliakalniai', pts: 'pil', col: '#8d6e63', attr: 'Lietuvos piliakalniai (geoportal.lt)', about: 'Lietuvos piliakalniai – medinių pilių ir gyvenviečių vietos (I tūkst. pr. Kr. – XIV a.).' },
+      { id: 'rel', t: 'Religinis paveldas', d: 'bažnyčios, cerkvės, sinagogos, kenesos, mečetės', pts: 'rel', col: '#1e88e5', attr: 'Lietuvos religinis paveldas (geoportal.lt)', about: 'Įvairių konfesijų maldos namai ir religinio paveldo objektai.' },
+      { id: 'hol', t: 'Holokausto vietos', d: 'žudynių vietos ir getai', pts: 'hol,get', col: '#424242', attr: 'Holokausto vietos Lietuvoje (geoportal.lt)', about: 'Holokausto aukų žudynių vietos ir getai Lietuvoje 1941–1944 m.' }
     ] },
     { panel: '#histDrop', id: 'ovOld', title: 'Seni žemėlapiai ir nuotraukos', radio: true, items: [
-      { id: 'o44', leg: '<p class="ld-txt">Senas žemėlapis ar nuotrauka – sutartiniai ženklai pačiame paveiksle. Ryškumą sumažink, kad matytum dabartinį vaizdą po juo.</p>', t: '1944 m. aerofotonuotraukos', d: 'visa Lietuva (vokiečių ir sovietų aerofotografavimas)', arc: R + 'gisc_ort_1944', minz: 10, opacity: 1,
+      { id: 'o44', leg: '<p class="ld-txt">Senas žemėlapis ar nuotrauka – sutartiniai ženklai pačiame paveiksle. Ryškumą sumažink, kad matytum dabartinį vaizdą po juo.</p>', t: '1944 m. aerofotonuotraukos', d: 'didelė Lietuvos dalis (vokiečių ir sovietų aerofotografavimas)', arc: R + 'gisc_ort_1944', minz: 7, opacity: 1,
         attr: 'Lietuvos 1944 m. ortofotografiniai žemėlapiai – NŽT (geoportal.lt)', about: 'Ortofotografinis žemėlapis iš 1944 m. aerofotonuotraukų: matosi tarpukario kaimai, vienkiemiai, miestų užstatymas iki pokario. Labai gerai tinka išnykusiems kaimams ir senoms sodyboms rasti.' },
-      { id: 'oplan', leg: '<p class="ld-txt">Senas žemėlapis ar nuotrauka – sutartiniai ženklai pačiame paveiksle. Ryškumą sumažink, kad matytum dabartinį vaizdą po juo.</p>', t: 'Miestų ir miestelių planai XVIII–XIX a.', d: 'Lietuvos valstybės istorijos archyvo planai', arc: R + 'lki_lvia_istoriniai_planai', minz: 11, opacity: 1,
+      { id: 'oplan', leg: '<p class="ld-txt">Senas žemėlapis ar nuotrauka – sutartiniai ženklai pačiame paveiksle. Ryškumą sumažink, kad matytum dabartinį vaizdą po juo.</p>', t: 'Miestų ir miestelių planai XVIII–XIX a.', d: 'Lietuvos valstybės istorijos archyvo planai · iš toli – mėlyni rėmeliai, kur yra planai', lks: R.replace('rest/services/', 'rest/services/') + 'lki_lvia_istoriniai_planai/MapServer', minz: 6, opacity: 1,
         attr: 'Lietuvos miestų ir miestelių XVIII–XIX a. planai – LKI ir LVIA (geoportal.lt)', about: 'Georeferencuoti istoriniai miestų ir miestelių planai iš Lietuvos valstybės istorijos archyvo.' },
       { id: 'otop', leg: '<p class="ld-txt">Senas žemėlapis ar nuotrauka – sutartiniai ženklai pačiame paveiksle. Ryškumą sumažink, kad matytum dabartinį vaizdą po juo.</p>', t: 'Sovietinis topografinis žemėlapis M 1:50 000', d: 'LKS-94 perbraižytas (1990-ieji)', arc: 'https://www.geoportal.lt/arcgis/rest/services/NZT/TOP50LKS', minz: 9, opacity: 1,
         attr: 'Topografinis žemėlapis M 1:50 000 – NŽT (geoportal.lt)', about: 'Topografinis M 1:50 000 žemėlapis, sudarytas pagal sovietinius topografinius žemėlapius ir atnaujintas 1990-aisiais: matosi dabar jau išnykę kaimai, keliai, melioracijos grioviai.' }
@@ -116,6 +116,47 @@
       ring.forEach(([x, y], i) => { const px = (x - bb[0]) / (bb[2] - bb[0]) * W, py = (bb[3] - y) / (bb[3] - bb[1]) * H; i ? p.lineTo(px, py) : p.moveTo(px, py); });
       ctx.clip(p); ctx.drawImage(img, 0, 0);
       return { data: await (await cv.convertToBlob({ type: 'image/png' })).arrayBuffer() };
+    });
+  }
+  // LKS-94 (EPSG:3346) talpyklos plytelės (ArcGIS „tile“ paslaugos, kurių „export“ neveikia, pvz. istoriniai miestų planai)
+  // perprojektuojamos į Web Mercator plytelę naršyklėje: surenkamos 1–9 LKS plytelės ir ištempiamos afinine transformacija.
+  const LKS_LODS = [793.752, 529.168, 264.584, 132.292, 66.146, 26.458, 13.229, 6.615, 2.646, 1.323, 0.529, 0.265], LKS_O = [-5122000, 10000100];
+  function wgs2lks(lon, lat) {  // skersinė Merkatoriaus projekcija, GRS80, L0 = 24°, k0 = 0,9998, FE = 500 000
+    const a = 6378137, f = 1 / 298.257222101, k0 = 0.9998, e2 = f * (2 - f), ep2 = e2 / (1 - e2), d = Math.PI / 180;
+    const phi = lat * d, lam = (lon - 24) * d, N = a / Math.sqrt(1 - e2 * Math.sin(phi) ** 2), T = Math.tan(phi) ** 2, C = ep2 * Math.cos(phi) ** 2, A = lam * Math.cos(phi);
+    const M = a * ((1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256) * phi - (3 * e2 / 8 + 3 * e2 ** 2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * phi) + (15 * e2 ** 2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * phi) - (35 * e2 ** 3 / 3072) * Math.sin(6 * phi));
+    const x = 500000 + k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120);
+    const y = k0 * (M + N * Math.tan(phi) * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
+    return [x, y];
+  }
+  const t2ll = (x, y, z) => { const n = 2 ** z; return [x / n * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI]; };
+  if (window.maplibregl && !window.__ovlksProto) {
+    window.__ovlksProto = true;
+    maplibregl.addProtocol('ovlks', async (params, ac) => {
+      const m = params.url.match(/^ovlks:\/\/(.+)\/(\d+)\/(\d+)\/(\d+)$/); const base = 'https://' + m[1], z = +m[2], X = +m[3], Y = +m[4], W = 256;
+      const C = [[X, Y], [X + 1, Y], [X, Y + 1], [X + 1, Y + 1]].map(([x, y]) => wgs2lks(...t2ll(x, y, z)));
+      const xs = C.map(c => c[0]), ys = C.map(c => c[1]), span = Math.max(...xs) - Math.min(...xs);
+      let L = LKS_LODS.findIndex(r => r <= span / W * 1.4); if (L < 0) L = LKS_LODS.length - 1;
+      let res = LKS_LODS[L], c0 = Math.floor((Math.min(...xs) - LKS_O[0]) / (W * res)), c1 = Math.floor((Math.max(...xs) - LKS_O[0]) / (W * res));
+      let r0 = Math.floor((LKS_O[1] - Math.max(...ys)) / (W * res)), r1 = Math.floor((LKS_O[1] - Math.min(...ys)) / (W * res));
+      if ((c1 - c0 + 1) * (r1 - r0 + 1) > 16) throw new Error('per daug plytelių');
+      const cv = new OffscreenCanvas((c1 - c0 + 1) * W, (r1 - r0 + 1) * W), ctx = cv.getContext('2d'); let any = false;
+      await Promise.all([...Array(r1 - r0 + 1)].flatMap((_, ri) => [...Array(c1 - c0 + 1)].map(async (_, ci) => {
+        try { const r = await fetch(`${base}/tile/${L}/${r0 + ri}/${c0 + ci}`, { signal: ac.signal }); if (!r.ok) return;
+          const b = await createImageBitmap(await r.blob()); ctx.drawImage(b, ci * W, ri * W); any = true; } catch (e) { if (ac.signal.aborted) throw e; }
+      })));
+      const out = new OffscreenCanvas(W, W), o = out.getContext('2d');
+      if (any) {
+        // LKS taškas → stitch pikselis
+        const P = ([x, y]) => [(x - LKS_O[0]) / res - c0 * W, (LKS_O[1] - y) / res - r0 * W];
+        const [p0, p1, p2] = [P(C[0]), P(C[1]), P(C[2])];  // atitinka išvesties (0,0), (W,0), (0,W)
+        // afininė transformacija: stitch → išvestis (atvirkštinė nuo išvesties → stitch)
+        const a = (p1[0] - p0[0]) / W, b = (p1[1] - p0[1]) / W, c = (p2[0] - p0[0]) / W, d = (p2[1] - p0[1]) / W, det = a * d - b * c;
+        const ia = d / det, ib = -b / det, ic = -c / det, id = a / det;
+        o.setTransform(ia, ib, ic, id, -(ia * p0[0] + ic * p0[1]), -(ib * p0[0] + id * p0[1]));
+        o.imageSmoothingQuality = 'high'; o.drawImage(cv, 0, 0);
+      }
+      return { data: await (await out.convertToBlob({ type: 'image/png' })).arrayBuffer() };
     });
   }
   const viaOvx = (u, clip) => u.replace(/^https:\/\//, `ovx://${clip || 'x'}/`);
@@ -165,7 +206,8 @@
           const j = await (await fetch(`${it.arc}/MapServer/legend?f=json`)).json();
           const show = it.show ? it.show.split(',').map(Number) : null;
           h = (j.layers || []).filter(l => !show || show.includes(l.layerId)).map(l => `<div class="ov-leg"><b>${esc(l.layerName)}</b>${l.legend.slice(0, 14).map(e => `<span><img alt="" src="data:${e.contentType};base64,${e.imageData}">${esc(e.label || '')}</span>`).join('')}</div>`).join('');
-        } else if (it.gj) h = `<label class="row"><input type="checkbox" class="tarp-fill"${tarpFill ? ' checked' : ''}> Spalvinti apskritis</label><div class="ov-leg"><span><i style="display:inline-block;width:18px;height:0;border-top:3px solid #ffb74d;margin-right:6px;vertical-align:middle"></i>apskričių ribos</span><span><i style="display:inline-block;width:18px;height:0;border-top:1px solid #fff3d6;margin-right:6px;vertical-align:middle"></i>valsčių ribos (pavadinimai – priartinus)</span></div><p class="ld-txt">Paspaudus – valsčius ir apskritis. Klaipėdos krašto valsčių duomenyse nėra.</p>`;
+        } else if (it.pts) h = `<div class="ov-leg"><span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${it.col};border:2px solid #fff;margin-right:6px"></i>${esc(it.t)}</span></div><p class="ld-txt">Paspaudus – aprašymas ir nuorodos. Pavadinimai rodomi priartinus.</p>`;
+        else if (it.gj) h = `<label class="row"><input type="checkbox" class="tarp-fill"${tarpFill ? ' checked' : ''}> Spalvinti apskritis</label><div class="ov-leg"><span><i style="display:inline-block;width:18px;height:0;border-top:3px solid #ffb74d;margin-right:6px;vertical-align:middle"></i>apskričių ribos</span><span><i style="display:inline-block;width:18px;height:0;border-top:1px solid #fff3d6;margin-right:6px;vertical-align:middle"></i>valsčių ribos (pavadinimai – priartinus)</span></div><p class="ld-txt">Paspaudus – valsčius ir apskritis. Klaipėdos krašto valsčių duomenyse nėra.</p>`;
         else if (it.pm) h = '<div class="ov-leg"><span><i style="display:inline-block;width:14px;height:10px;border:2px solid #e8590c;margin-right:6px"></i>medžioklės plotų vieneto riba</span></div>';
         else if (it.live === 'aq') h = '<div class="ov-leg">' + EAQI.map((e, i) => `<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${e[1]};margin-right:6px"></i>${e[2]} (${i ? EAQI[i - 1][0] : 0}${e[0] < 1e8 ? '–' + e[0] : '+'})</span>`).join('') + '</div>';
         else if (it.live === 'tur') h = '<div class="ov-leg">' + Object.entries(T_KIND).filter(([k], i, a) => a.findIndex(x => x[1][0] === T_KIND[k][0]) === i).map(([, v]) => `<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${v[1]};margin-right:6px"></i>${v[0]}</span>`).join('') + '</div>';
@@ -184,7 +226,7 @@
     }
 
     // ---- sluoksniai ----
-    const gjData = new Map();
+    const gjData = new Map(); let CULT = null;
     window.ltHideModern = () => on.has('tarp');
     let tarpFill = false; try { tarpFill = localStorage.getItem('ltz-tarp-fill') === '1'; } catch { }
     document.addEventListener('change', e => {
@@ -322,7 +364,18 @@
       const id = 'ov-' + it.id;
       if (it.mel) { ensureSav().then(syncMel); return; }
       if (it.live) { liveOn(it, true); return; }
-      if (map.getLayer(id)) { map.setLayoutProperty(id, 'visibility', 'visible'); if (it.pm) map.setLayoutProperty(id + '-l', 'visibility', 'visible'); if (it.gj) { for (const l of ['-vl', '-l', '-vt']) map.setLayoutProperty(id + l, 'visibility', 'visible'); map.setLayoutProperty(id + '-f', 'visibility', tarpFill ? 'visible' : 'none'); } if (it.untiled) { const v = untiledView(it); map.getSource(id).updateImage({ url: v.url, coordinates: v.coords }); if (map.getLayer(id + '-v')) { map.setLayoutProperty(id + '-v', 'visibility', 'visible'); const v2 = untiledView(it, it.edgesLayers, 'edges'); map.getSource(id + '-v').updateImage({ url: v2.url, coordinates: v2.coords }); } } return; }
+      if (map.getLayer(id)) { map.setLayoutProperty(id, 'visibility', 'visible'); if (it.pm) map.setLayoutProperty(id + '-l', 'visibility', 'visible'); if (it.pts) map.setLayoutProperty(id + '-l', 'visibility', 'visible'); if (it.gj) { for (const l of ['-vl', '-l', '-vt']) map.setLayoutProperty(id + l, 'visibility', 'visible'); map.setLayoutProperty(id + '-f', 'visibility', tarpFill ? 'visible' : 'none'); } if (it.untiled) { const v = untiledView(it); map.getSource(id).updateImage({ url: v.url, coordinates: v.coords }); if (map.getLayer(id + '-v')) { map.setLayoutProperty(id + '-v', 'visibility', 'visible'); const v2 = untiledView(it, it.edgesLayers, 'edges'); map.getSource(id + '-v').updateImage({ url: v2.url, coordinates: v2.coords }); } } return; }
+      if (it.pts) {
+        // kultūros taškai – vienas bendras vektorinis šaltinis; simbolių dydis tolygiai didėja artinant (nemažėja kaip WMS paveiksle)
+        if (!map.getSource('ov-cult')) { map.addSource('ov-cult', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }); fetch('data/istorija/kultura.json').then(r => r.json()).then(j => { CULT = j.features; map.getSource('ov-cult').setData(j); }).catch(() => {}); }
+        const ks = it.pts.split(',');
+        map.addLayer({ id, type: 'circle', source: 'ov-cult', filter: ['in', ['get', 'k'], ['literal', ks]],
+          paint: { 'circle-color': it.col, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3, 10, 5, 14, 8, 17, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0.8, 14, 2], 'circle-opacity': 0.95 } });
+        map.addLayer({ id: id + '-l', type: 'symbol', source: 'ov-cult', minzoom: 12, filter: ['in', ['get', 'k'], ['literal', ks]],
+          layout: { 'text-field': ['get', 'n'], 'text-size': 11, 'text-font': ['Noto Sans Medium'], 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-max-width': 12, 'text-optional': true },
+          paint: { 'text-color': '#fff', 'text-halo-color': it.col, 'text-halo-width': 1.6 } });
+        return;
+      }
       if (it.gj) {
         // vektoriai: ribos kaip pagrindinių administracinių ribų (aiškios linijos, pavadinimai), spalvinimas – tik pasirinktinai
         map.addSource(id, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: it.attr });
@@ -330,7 +383,7 @@
         const PAL = ['#d1495b', '#2e86ab', '#edae49', '#3c9d5d', '#8e5ea2', '#e07a5f', '#00a6a6', '#c0a36e', '#5c6bc0'];
         const colr = ['match', ['get', 'c'], ...PAL.flatMap((c, i) => [i, c]), '#999'];
         map.addLayer({ id: id + '-f', type: 'fill', source: id, filter: ['==', ['get', 'k'], 'a'], layout: { visibility: tarpFill ? 'visible' : 'none' }, paint: { 'fill-color': colr, 'fill-opacity': 0.42 } }, before());
-        map.addLayer({ id: id + '-vl', type: 'line', source: id, filter: ['==', ['get', 'k'], 'v'], minzoom: 6.5, paint: { 'line-color': '#fff3d6', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.5, 11, 1.2], 'line-opacity': 0.8 } }, before());
+        map.addLayer({ id: id + '-vl', type: 'line', source: id, filter: ['==', ['get', 'k'], 'v'], minzoom: 8.3, paint: { 'line-color': '#fff3d6', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.5, 11, 1.2], 'line-opacity': 0.8 } }, before());
         map.addLayer({ id, type: 'line', source: id, filter: ['==', ['get', 'k'], 'a'], paint: { 'line-color': '#ffb74d', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.6, 11, 3] } }, before());
         map.addLayer({ id: id + '-l', type: 'symbol', source: id, filter: ['==', ['get', 'k'], 'ap'], maxzoom: 9.5,
           layout: { 'text-field': ['upcase', ['get', 'n']], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 9.5, 9, 13], 'text-font': ['Noto Sans Medium'], 'text-letter-spacing': 0.06, 'symbol-placement': 'point' },
@@ -359,7 +412,7 @@
         return;
       }
       const z = it.fixz;
-      map.addSource(id, { type: 'raster', tiles: [viaOvx(tileUrl(it), it.clip)], tileSize: 256, minzoom: z || 0, maxzoom: z || it.maxz || 19, attribution: it.attr });
+      map.addSource(id, { type: 'raster', tiles: [it.lks ? 'ovlks://' + it.lks.replace(/^https:\/\//, '') + '/{z}/{x}/{y}' : viaOvx(tileUrl(it), it.clip)], tileSize: 256, minzoom: z || 0, maxzoom: z || it.maxz || 19, attribution: it.attr });
       map.addLayer({ id, type: 'raster', source: id, minzoom: z ? z - 0.01 : (it.minz || 0), paint: { 'raster-opacity': it.opacity ?? 0.85, 'raster-fade-duration': 150, ...(it.sat ? { 'raster-saturation': it.sat, 'raster-contrast': 0.12 } : {}) } }, before());
     }
     function untiledView(it, layers = it.layers, clip = it.clip) {
@@ -432,12 +485,21 @@
         // medžioklės plotai – vektoriniai: iš karto
         const pmHits = act.filter(it => it.pm).flatMap(it => map.getLayer('ov-' + it.id + '-f') ? map.queryRenderedFeatures(e.point, { layers: ['ov-' + it.id + '-f'] }).slice(0, 1).map(f => ({ it, p: f.properties })) : []);
         for (const h of pmHits) showCard(`<p class="eyebrow">${esc(h.it.t)}</p><h3>${esc(h.p.name || 'Medžioklės plotų vienetas')}</h3>${rows({ 'Naudotojas': h.p.company_name, 'Naudotojo kodas': h.p.company_code })}<p class="src">${esc(h.it.attr)}</p>`);
+        for (const it of act.filter(it => it.pts)) {
+          const f = map.getLayer('ov-' + it.id) && map.queryRenderedFeatures([[e.point.x - 7, e.point.y - 7], [e.point.x + 7, e.point.y + 7]], { layers: ['ov-' + it.id] })[0];
+          if (!f) continue; const p = f.properties; pmHits.push(1);
+          const KN = { muz: 'Muziejus', pil: 'Piliakalnis', rel: 'Religinis paveldas', hol: 'Holokausto žudynių vieta', get: 'Getas' };
+          const short = t => t && t.length > 260 ? `<span class="ov-short">${esc(t.slice(0, 250).replace(/\s\S*$/, ''))}… </span><details class="ov-more" ontoggle="this.previousElementSibling.hidden=this.open"><summary>Skaityti visą</summary>${esc(t)}</details>` : esc(t || '');
+          const wq = encodeURIComponent((p.n || '') + (p.k === 'pil' ? ' piliakalnis' : ''));
+          showCard(`<p class="eyebrow">${KN[p.k] || esc(it.t)}</p><h3>${esc(p.n || KN[p.k])}</h3>${p.d ? `<p class="ov-desc">${short(p.d)}</p>` : ''}${rows({ 'Adresas': p.a, 'Data': p.date, 'Aukų (apytiksliai)': p.v, 'Telefonas': p.tel })}
+            <p class="ov-links">${p.w ? `<a href="${esc(p.w)}" target="_blank" rel="noopener">${p.k === 'hol' || p.k === 'get' ? 'Holokausto atlasas' : 'Svetainė'} ↗</a> · ` : ''}<a href="https://lt.wikipedia.org/w/index.php?search=${wq}" target="_blank" rel="noopener">Vikipedija ↗</a></p><p class="src">${esc(it.attr)}</p>`);
+        }
         for (const it of act.filter(it => it.gj)) {
           const pt = turf.point([e.lngLat.lng, e.lngLat.lat]), F = gjData.get(it.id)?.features || [];
           const hit = F.find(f => f.properties.k === 'v' && turf.booleanPointInPolygon(pt, f)) || F.find(f => f.properties.k === 'a' && turf.booleanPointInPolygon(pt, f));
           if (hit) { pmHits.push(1); showCard(`<p class="eyebrow">${esc(it.t)}</p><h3>${esc(hit.properties.k === 'v' ? hit.properties.n + ' valsčius' : hit.properties.n + ' apskritis')}</h3>${rows({ 'Apskritis': hit.properties.k === 'v' ? hit.properties.a + ' apskritis' : '' })}<p class="src">${esc(it.attr)}</p>`); }
         }
-        const rem = act.filter(it => !it.pm && !it.gj && map.getZoom() >= (it.fixz ? it.fixz - 0.5 : (it.minz || 0)));
+        const rem = act.filter(it => !it.pm && !it.gj && !it.pts && map.getZoom() >= (it.fixz ? it.fixz - 0.5 : (it.minz || 0)));
         if (!rem.length) return pmHits.length > 0;
         const slot = 'ovSlot' + Date.now();
         showCard(`<div id="${slot}"><p class="load">Ieškoma…</p></div>`);
