@@ -884,7 +884,7 @@ function adminCard(lvl, f, lngLat) {
     <p class="eyebrow">${esc(p.gap ? "Savivaldybės dalis be seniūnijų" : LEVELS[lvl].label)}${parent ? ' · ' + esc(parent) : ''}</p>
     <div class="card-head"><h3>${esc(p.name)}</h3><img class="coa" alt="${esc(p.name)} herbas" hidden></div>
     ${leaderRows(lvl, p)}
-    ${row('Plotas', fmt(p.plotas_km2, 2) + ' km²')}${pop}${demoMoreHtml(lvl === 'seniunijos' ? parentOf(f, 'savivaldybes')?.properties._k : p._k, lvl === 'seniunijos' ? `Seniūnijoms amžiaus duomenų nėra – rodoma ${parentOf(f, 'savivaldybes')?.properties.name || 'savivaldybės'} visuma.` : '')}${statRow}
+    ${row('Plotas', fmt(p.plotas_km2, 2) + ' km²')}${pop}${lvl === 'seniunijos' ? '' : demoMoreHtml(p._k)}${statRow}
     ${lvl === 'savivaldybes' ? '<div id="govBox"></div>' : ''}
     <details class="more" id="moreInfo"><summary>Daugiau informacijos</summary>${pointRows(lngLat)}${p.wikidata ? row('Wikidata', `<a href="https://www.wikidata.org/wiki/${esc(p.wikidata)}" target="_blank" rel="noopener">${esc(p.wikidata)}</a>`) : ''}
       ${bpMuni ? `<p class="el-h">Bendrasis planas${lvl === 'seniunijos' ? ` <small>(${esc(bpMuni.properties.name)})</small>` : ''}</p><div id="bpDocs"></div>` : ''}</details>
