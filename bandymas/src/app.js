@@ -762,6 +762,39 @@ const wdFirst = (claims, prop) => {
 // herbai: iš anksto surinkti Wikimedia miniatiūrų keliai (data/herbai.json) – be Wikidata užklausų (telefone jos dažnai nepavykdavo)
 let HERB = null;
 const herbMap = () => HERB || (HERB = fetch('data/herbai.json?v=' + (window.APP_V || '')).then(r => r.json()).catch(() => ({})));
+// Baltas fonas aplink herbą: nuo paveikslėlio kraštų „užliejami“ beveik balti taškai (balta herbo viduje lieka).
+// Grąžina naują paveikslėlį (data URL) arba null, jei fono nėra ar CORS neleidžia skaityti.
+function coaClearWhite(img) {
+  try {
+    const w = img.naturalWidth, h = img.naturalHeight; if (!w || !h || w * h > 400000) return null;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+    const im = x.getImageData(0, 0, w, h), a = im.data;
+    const white = i => a[i + 3] > 200 && a[i] > 232 && a[i + 1] > 232 && a[i + 2] > 232;
+    const seen = new Uint8Array(w * h), st = [];
+    for (let i = 0; i < w; i++) st.push(i, (h - 1) * w + i);
+    for (let j = 0; j < h; j++) st.push(j * w, j * w + w - 1);
+    let n = 0;
+    while (st.length) {
+      const p = st.pop(); if (seen[p]) continue; seen[p] = 1;
+      if (!white(p * 4)) continue;
+      a[p * 4 + 3] = 0; n++;
+      const px = p % w;
+      if (px > 0) st.push(p - 1); if (px < w - 1) st.push(p + 1); if (p >= w) st.push(p - w); if (p < w * (h - 1)) st.push(p + w);
+    }
+    if (n < w * h * 0.03) return null;
+    // švelnūs kraštai: šviesūs taškai šalia pašalinto fono – pusiau permatomi
+    for (let p = 0; p < w * h; p++) {
+      const i = p * 4;
+      if (a[i + 3] && Math.min(a[i], a[i + 1], a[i + 2]) > 205) {
+        const px = p % w, nb = [p - 1, p + 1, p - w, p + w].some(q => q >= 0 && q < w * h && Math.abs((q % w) - px) <= 1 && a[q * 4 + 3] === 0);
+        if (nb) a[i + 3] = Math.round(a[i + 3] * (255 - Math.min(a[i], a[i + 1], a[i + 2])) / 50);
+      }
+    }
+    x.putImageData(im, 0, 0);
+    return c.toDataURL('image/png');
+  } catch { return null; }
+}
 function coatOfArms(qid) {
   if (!qid) return Promise.resolve(null);
   if (!coaCache.has(qid)) coaCache.set(qid, (async () => {
@@ -920,9 +953,14 @@ function adminCard(lvl, f, lngLat) {
   coatOfArms(p.wikidata).then(url => {
     const img = $('#cardBody .coa');
     if (!url || !img || cardFeature?.f !== f) return;
-    img.onload = () => { img.hidden = false; };
-    // jei miniatiūros nėra (pvz. originalas mažesnis) – originalas per Special:FilePath
-    img.onerror = () => { const m = url.match(/\/thumb\/\w\/\w\w\/([^/]+)\//); if (m && !img.dataset.fb) { img.dataset.fb = 1; img.src = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + m[1] + '?width=120'; } };
+    img.onload = () => { img.hidden = false; if (!img.dataset.cl) { img.dataset.cl = 1; const d = coaClearWhite(img); if (d) img.src = d; } };
+    // jei miniatiūros nėra (pvz. originalas mažesnis) – originalas per Special:FilePath; jei neleidžia CORS – be fono šalinimo
+    img.onerror = () => {
+      const m = url.match(/\/thumb\/\w\/\w\w\/([^/]+)\//);
+      if (m && !img.dataset.fb) { img.dataset.fb = 1; img.src = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + m[1] + '?width=120'; }
+      else if (img.crossOrigin) { img.removeAttribute('crossorigin'); img.dataset.cl = 1; img.src = url; }
+    };
+    img.crossOrigin = 'anonymous';
     img.src = url;
   });
 }

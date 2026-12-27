@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-27', 'Plyni kirtimai iš palydovų matomi ir iš toli: spalva pagal kirtimo laikotarpį, ryškūs kraštai. Savivaldybių herbai rodomi be balto fono.'],
     ['2026-12-27', 'Amžiaus piramidėse parašytos visos amžiaus grupės, o užvedus pelę (telefone – paspaudus) ant eilutės rodoma grupė ir vyrų bei moterų dalis.'],
     ['2026-12-27', 'Duomenys atnaujinami automatiškai: statistika, ribos, gatvės, saugomos teritorijos ir tinklai – kas mėnesį, sklypai – kas ketvirtį, valdžios pokyčiai tikrinami kas savaitę, o išorinių sluoksnių veikimas – kasdien. Skiltyje „Duomenų šviežumas“ matyti, kada kas atnaujinta. Seni miestų planai nebesislenka artinant.'],
     ['2026-12-26', 'Nauja meniu tvarka: Ribos prieš Reljefą; naujas skyrius „Kultūra“ (lankytinos vietos, kultūros paveldas, Holokausto atmintis, etnografiniai regionai); „Istorija“ – sienos, laiko juosta, seni žemėlapiai ir istoriniai administraciniai vienetai; „Ruošiama“ perkelta į „Apie“.'],

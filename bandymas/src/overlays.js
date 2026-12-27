@@ -26,7 +26,10 @@
     { panel: '#geoPanel', id: 'ovForest', title: 'Miškai ir medžioklė', items: [
       { id: 'mkd', t: 'Miškų kadastras', d: 'miško kvartalai ir sklypai (VMT)', arc: R + 'vmt_mkd', show: '0,1', minz: 12,
         attr: 'Miškų valstybės kadastras – Valstybinė miškų tarnyba', about: 'Miško kvartalai ir taksaciniai sklypai iš Miškų valstybės kadastro. Paspaudus sklypą – kvartalo ir sklypo numeriai, plotas.' },
-      { id: 'kirts', t: 'Plyni kirtimai iš palydovų', d: 'VMT nustatyti iš Sentinel-2 vaizdų: kirtimo data, plotas, sklypas', arc: VMT + 'sentinel_plyni_kirtimai', minz: 10,
+      { id: 'kirts', t: 'Plyni kirtimai iš palydovų', d: 'VMT nustatyti iš Sentinel-2 vaizdų: kirtimo data, plotas, sklypas', arc: VMT + 'sentinel_plyni_kirtimai', minz: 7,
+        // serverio stilius – ploni pilki kontūrai, todėl perpiešiame: spalva pagal laikotarpį, pusiau permatomas užpildas, storas kraštas (matosi ir iš toli)
+        dyn: [[255, 152, 0], [244, 67, 54], [233, 30, 99]].map((c, i) => ({ id: i, source: { type: 'mapLayer', mapLayerId: i }, drawingInfo: { renderer: { type: 'simple', symbol: { type: 'esriSFS', style: 'esriSFSSolid', color: [...c, 110], outline: { type: 'esriSLS', style: 'esriSLSSolid', color: [...c, 255], width: 2.2 } } } } })),
+        leg: '<div class="ov-leg">' + [['#ff9800', '2023 m. balandis–rugsėjis'], ['#f44336', '2023 m. kovas – 2024 m. kovas'], ['#e91e63', '2024 m. kovas–liepa']].map(([c, t]) => `<span><i style="display:inline-block;width:16px;height:11px;background:${c}70;border:2px solid ${c};margin-right:6px"></i>${t}</span>`).join('') + '</div><p class="ld-txt">Kirtimo laikotarpis (pagal palydovo nuotraukas). Iš toli – taškeliai, priartinus – kirtaviečių ribos.</p>',
         attr: 'Plyni kirtimai pagal Sentinel-2 – Valstybinė miškų tarnyba', about: 'Valstybinė miškų tarnyba palydovinių vaizdų pokyčius automatiškai atpažįsta kaip plynus kirtimus. Paspaudus – kirtimo laikotarpis, plotas, kvartalas ir sklypas, medyno amžius ir aukštis.' },
       { id: 'vmt', t: 'Miškų grupės ir saugomi miško objektai', d: 'miškų pogrupiai, kertinės miško buveinės, genetiniai ištekliai (VMT)', arc: R + 'vmt_miskai', show: '3,7,8', minz: 11,
         attr: 'Miškų duomenys – Valstybinė miškų tarnyba', about: 'Miškų grupės ir pogrupiai (rezervatiniai, ekosistemų apsaugos, rekreaciniai, ūkiniai), kertinės miško buveinės ir valstybinės reikšmės miškų ribos.' },
@@ -88,7 +91,7 @@
 
   const tileUrl = it => it.wms
     ? `${it.wms}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${encodeURIComponent(it.layers)}&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT=image/png&TRANSPARENT=true`
-    : `${it.arc}/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true&f=image${it.show ? '&layers=show:' + it.show : ''}`;
+    : `${it.arc}/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true&f=image${it.show ? '&layers=show:' + it.show : ''}${it.dyn ? '&dynamicLayers=' + encodeURIComponent(JSON.stringify(it.dyn)) : ''}`;
   // visos išorinės plytelės – per „ovx://“: pakartotinis bandymas, jei serveris neatsakė (kitaip lieka baltos skylės),
   // ir, jei reikia, apkarpymas Lietuvos kontūru (nuskenuoti atlaso žemėlapiai turi baltą foną už sienos)
   let LT_RING = null;
