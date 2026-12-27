@@ -1,0 +1,29 @@
+name: Herbai
+on:
+  workflow_dispatch:
+    inputs:
+      visi:
+        description: 'Atsisiųsti visus iš naujo (--visi)'
+        type: boolean
+        default: false
+  push:
+    paths: ['data/herbai.json']
+permissions:
+  contents: write
+concurrency: duomenys
+jobs:
+  herbai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow
+      - run: python3 scripts/herbai.py ${{ inputs.visi && '--visi' || '' }}
+      - run: |
+          git config user.name "lt-zemelapis automatas"; git config user.email "lt.zemelapis@gmail.com"
+          git add data/herbai
+          if git diff --cached --quiet; then echo "Pakeitimų nėra"; exit 0; fi
+          git commit -qm "Herbai savo serveryje (be balto fono)"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 10; done
