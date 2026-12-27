@@ -960,3 +960,5 @@ details.src-more[open]>summary{margin-bottom:4px}
 :is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row:has(> input:first-child) > input:first-child{margin-top:2px;grid-row:span 2}
 :is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row:has(> input:first-child) > :not(input:first-child){grid-column:2}
 :is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row:has(> input:first-child) small{padding-left:0!important;margin-top:1px!important}
+.pyr-tip small{display:block;margin-top:3px;opacity:.7;font-size:11px}
+.pyr-rows{user-select:none;-webkit-user-select:none}
