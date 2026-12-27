@@ -4,7 +4,6 @@
 (function () {
   const G = 'https://www.geoportal.lt/mapproxy/';
   const R = G + 'rest/services/';
-  const ATLAS = G + 'nacionalinis_atlasas_tema_3';
   const VMT = 'https://kadastras.amvmt.lt/arcgis/rest/services/Webmaps/';
   // savivaldybių melioracijos (drenažo) paslaugų pavadinimai geoportal.lt: vzf_mel_dr2lt_<slug>
   const MEL_SLUGS = 'akmene alytus anyksciai birstonas birzai druskininkai elektrenai ignalina jonava joniskis jurbarkas kaisiadorys kalvarija kaunas kazlu_ruda kedainiai kelme klaipeda kretinga kupiskis lazdijai marijampole mazeikiai moletai pagegiai pakruojis palanga panevezys pasvalys plunge prienai radviliskis raseiniai rietavas rokiskis sakiai salcininkai siauliai silale silute sirvintos skuodas svencionys taurage telsiai trakai ukmerge utena varena vilkaviskis vilnius zarasai'.split(' ');
@@ -56,18 +55,14 @@
         attr: '© OpenStreetMap bendraautoriai (ODbL), per Overpass API', src: 'https://www.openstreetmap.org/',
         about: 'Turizmo objektai iš OpenStreetMap: kempingai ir stovyklavietės, poilsiavietės, apžvalgos bokštai ir aikštelės, pažintiniai bei turistiniai takai. Duomenis pildo savanoriai, todėl kai kur gali trūkti.' }
     ] },
-    // klimatas: savi vektoriniai žemėlapiai iš WorldClim 2.1 (scripts/klimatas.py) – ryškūs bet kokiu masteliu, paspaudus – reikšmė;
-    // atlaso lapas paliktas tik klimatiniam rajonavimui (tikslesnio pakeitimo nėra)
+    // klimatas: savi vektoriniai žemėlapiai iš WorldClim 2.1 (scripts/klimatas.py) – ryškūs bet kokiu masteliu, paspaudus – reikšmė
     { panel: '#geoPanel', id: 'ovClimate', title: 'Klimatas', radio: true, items: [
       ...[['t_metai', 'Vidutinė metinė oro temperatūra'], ['t_sausis', 'Sausio vidutinė temperatūra'], ['t_liepa', 'Liepos vidutinė temperatūra'],
         ['krituliai', 'Metiniai krituliai'], ['krit_silt', 'Šiltojo laikotarpio (IV–X) krituliai'], ['spinduliuote', 'Saulės spinduliuotė per metus'],
         ['vejas', 'Vidutinis vėjo greitis'], ['akt10', 'Aktyviųjų (> 10 °C) temperatūrų suma'], ['veg5', 'Vegetacijos laikotarpio trukmė']]
         .map(([k, t]) => ({ id: 'k_' + k, t, klim: k, opacity: 0.72,
           attr: 'WorldClim 2.1 (Fick & Hijmans, 2017), CC BY 4.0 – 1970–2000 m. vidurkiai, ~1 km tinklelis',
-          about: 'Klimato normos iš WorldClim 2.1 – stočių matavimų interpoliacija su reljefu ir palydovų duomenimis (~1 km tinklelis, 1970–2000 m. vidurkiai). Tinka palyginti regionus; konkrečios vietos reikšmė apytikslė. Aktyviųjų temperatūrų suma ir vegetacijos trukmė apskaičiuotos iš mėnesių vidurkių.' })),
-      { id: 'kraj', t: 'Klimatinis rajonavimas (atlasas, 2014)', wms: ATLAS, layers: 'Atlasas_Tema-3_27_6', attr: 'Lietuvos nacionalinis atlasas, I tomas (2014), tema „Klimatas“ – NŽT, geoportal.lt', opacity: 0.85, clip: 'lt',
-        leg: '<p class="ld-txt">Nuskenuotas atlaso žemėlapis – rajonų pavadinimai užrašyti pačiame paveiksle.</p>',
-        about: 'Lietuvos nacionalinio atlaso klimatinis rajonavimas. Tai nuskenuotas smulkaus mastelio žemėlapis.' }
+          about: 'Klimato normos iš WorldClim 2.1 – stočių matavimų interpoliacija su reljefu ir palydovų duomenimis (~1 km tinklelis, 1970–2000 m. vidurkiai). Tinka palyginti regionus; konkrečios vietos reikšmė apytikslė. Aktyviųjų temperatūrų suma ir vegetacijos trukmė apskaičiuotos iš mėnesių vidurkių.' }))
     ] },
     { panel: '#netPanel', id: 'ovMel', title: 'Melioracija', items: [
       { id: 'meln', t: 'Melioruota žemė ir statiniai', d: 'melioruoti plotai, būklė, tvenkiniai, hidrotechniniai statiniai (M 1:10 000)', arc: R + 'nzt_mel_dr10lt', minz: 9, maxz: 11,
