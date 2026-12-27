@@ -1,0 +1,72 @@
+name: Duomenų atnaujinimas
+on:
+  schedule:
+    - cron: '23 2 3 * *'      # kas mėnesį 3 d.: statistika, ribos ir gatvės, teminiai sluoksniai, tinklai
+    - cron: '41 2 10 1,4,7,10 *'  # kas ketvirtį: sklypai (→ R2) ir kadastro vietovės
+    - cron: '9 5 * * 1'       # kas pirmadienį: valdžios pokyčių patikra
+  workflow_dispatch:
+    inputs:
+      dalys:
+        description: 'Ką atnaujinti (tarpais): stat rc tem tinklai sklypai valdzia'
+        default: 'stat rc tem tinklai'
+permissions:
+  contents: write
+  issues: write
+concurrency: duomenys
+jobs:
+  atnaujinti:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Ką daryti
+        id: ka
+        run: |
+          case "${{ github.event.schedule }}" in
+            '23 2 3 * *') D='stat rc tem tinklai' ;;
+            '41 2 10 1,4,7,10 *') D='sklypai' ;;
+            '9 5 * * 1') D='valdzia' ;;
+            *) D='${{ github.event.inputs.dalys }}' ;;
+          esac
+          echo "dalys=$D" >> "$GITHUB_OUTPUT"; echo "Dalys: $D"
+      - name: Paketai
+        if: ${{ steps.ka.outputs.dalys != 'valdzia' }}
+        run: pip install -q shapely numpy scipy opencv-python-headless rasterio mapbox-vector-tile pmtiles awscli
+      - name: Valdžios pokyčiai
+        id: v
+        if: ${{ contains(steps.ka.outputs.dalys, 'valdzia') }}
+        run: |
+          set +e; python3 scripts/valdzia-pokyciai.py --md valdzia.md; echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: Atnaujinti duomenis
+        id: a
+        if: ${{ steps.ka.outputs.dalys != 'valdzia' }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TMP_DIR: ${{ runner.temp }}/atn
+        run: |
+          set +e
+          D=$(echo "${{ steps.ka.outputs.dalys }}" | sed 's/valdzia//')
+          scripts/atnaujinti.sh $D; echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat "$TMP_DIR/ataskaita.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Įrašyti į svetainę
+        run: |
+          git config user.name "lt-zemelapis automatas"; git config user.email "lt.zemelapis@gmail.com"
+          git add -A data scripts/valdzia-wikidata.txt
+          if git diff --cached --quiet; then echo "Pakeitimų nėra"; exit 0; fi
+          git commit -qm "Automatinis duomenų atnaujinimas: ${{ steps.ka.outputs.dalys }}"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 10; done
+      - name: Pranešti
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ steps.v.outputs.code }}" = "2" ]; then gh issue create -t "Valdžios pokyčiai – patikrinti ($(date +%F))" -F valdzia.md; fi
+          if [ "${{ steps.v.outputs.code }}" = "1" ] || { [ -n "${{ steps.a.outputs.code }}" ] && [ "${{ steps.a.outputs.code }}" != "0" ]; }; then
+            { echo "Kai kurių duomenų atnaujinti nepavyko – senieji duomenys palikti nepakeisti."; echo; cat "${{ runner.temp }}/atn/ataskaita.md" 2>/dev/null; echo; echo "Žurnalas: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > klaida.md
+            gh issue create -t "Duomenų atnaujinimas nepavyko ($(date +%F))" -F klaida.md
+            exit 1
+          fi

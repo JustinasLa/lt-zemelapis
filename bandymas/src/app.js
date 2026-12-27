@@ -379,7 +379,7 @@ function applyStats() {
   const defaults = () => ColorScale.defaults(vals, kind);
   statCtx = { lvl, ind, vals, kind, key, defaults, settings: { ...defaults(), ...(ColorScale.store.get(key) || {}) } };
   paintStats();
-  $('#statSrc').textContent = (ind.lt != null ? `Lietuva: ${withUnit(ind.lt, ind.unit)}. `.replace('.. ', '. ') : '') + 'Šaltinis: ' + ind.source + '.' + (div ? ' Raudona – mažėjimas, mėlyna – augimas.' : '');
+  $('#statSrc').textContent = (ind.lt != null ? `Lietuva: ${withUnit(ind.lt, ind.unit)}. `.replace('.. ', '. ') : '') + 'Šaltinis: ' + ind.source + '.' + fresh('stat') + (div ? ' Raudona – mažėjimas, mėlyna – augimas.' : '');
   const best = [...data[lvl].features].filter(f => f.properties[ind.prop] != null)
     .sort((a, b) => b.properties[ind.prop] - a.properties[ind.prop]).slice(0, 5);
   const mx = Math.max(...best.map(f => Math.abs(f.properties[ind.prop]))) || 1;
@@ -951,6 +951,10 @@ function priceLinks(p, ll) {
     <small class="hint">${p.unique_number ? 'Atsidarys Registrų centro paieškos forma, o unikalus Nr. bus nukopijuotas – įklijuokite jį ir spauskite „Ieškoti“.' : ''}</small></div>`;
 }
 document.addEventListener('click', e => { const a = e.target.closest('.price-links a[data-copy]'); if (a && a.dataset.copy) navigator.clipboard?.writeText(a.dataset.copy).catch(() => {}); });
+// Duomenų atnaujinimo datos (data/atnaujinta.json – pildo automatinis atnaujinimas, scripts/atnaujinti.sh)
+window.LTZ_FRESH = window.LTZ_FRESH || {};
+fetch(new URL('data/atnaujinta.json', document.baseURI)).then(r => r.ok ? r.json() : {}).then(j => Object.assign(window.LTZ_FRESH, j)).catch(() => {});
+const fresh = k => window.LTZ_FRESH[k] ? ` Duomenys atnaujinti ${window.LTZ_FRESH[k]}.` : '';
 function parcelCard(f, lngLat) {
   cardFeature = null; setSel(null);
   const p = f.properties;
@@ -969,7 +973,7 @@ function parcelCard(f, lngLat) {
       <button data-act="dxf" title="AutoCAD, Civil 3D – LKS94 koordinatės">DXF</button>
       <button data-act="obj" title="Blender, žaidimų varikliai – reljefas ir pastatai">OBJ</button>
     </div></div></div>${pkgs ? pkgs.buttons('parcel', 'data-act-pkg') : ''}<p class="prog" id="prog"></p>
-    <p class="src">Šaltinis: Registrų centras, atviri duomenys (CC BY 4.0).</p>`);
+    <p class="src">Šaltinis: Registrų centras, atviri duomenys (CC BY 4.0).${fresh('sklypai')}</p>`);
   return parcelFeature(f);
 }
 // visas sklypo kontūras: matomos plytelės jį gali būti apkarpiusios – sujungiamos visos to sklypo dalys

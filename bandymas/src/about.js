@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-27', 'Duomenys atnaujinami automatiškai: statistika, ribos, gatvės, saugomos teritorijos ir tinklai – kas mėnesį, sklypai – kas ketvirtį, valdžios pokyčiai tikrinami kas savaitę, o išorinių sluoksnių veikimas – kasdien. Skiltyje „Duomenų šviežumas“ matyti, kada kas atnaujinta. Seni miestų planai nebesislenka artinant.'],
     ['2026-12-26', 'Nauja meniu tvarka: Ribos prieš Reljefą; naujas skyrius „Kultūra“ (lankytinos vietos, kultūros paveldas, Holokausto atmintis, etnografiniai regionai); „Istorija“ – sienos, laiko juosta, seni žemėlapiai ir istoriniai administraciniai vienetai; „Ruošiama“ perkelta į „Apie“.'],
     ['2026-12-26', 'Miestų ir miestelių planai XVIII–XIX a. vėl rodomi (perprojektuojami iš LKS-94 plytelių), iš toli matyti rėmeliai, kur jų yra; 1944 m. aerofotonuotraukos – nuo mažesnio mastelio. Muziejai, piliakalniai, religinis paveldas ir Holokausto vietos – vektoriniai taškai su aprašymu ir nuorodomis. Paveldo objektų ilgi pavadinimai sutrumpinti, kortelėje – nuoroda į registrą ir Vikipediją.'],
     ['2026-12-26', 'Tarpukario apskritys ir valsčiai – tikri vektoriniai kontūrai (spalvinimas pasirinktinai) ir istorijos režime 1918–1940 m. kaip vidiniai vienetai; istorijos režime ir įjungus tarpukario ribas dabartinės ribos paslepiamos.'],
@@ -167,6 +168,10 @@
     <details class="about-sec" open><summary>Kas naujo</summary><ul class="road-list">${NEWS.map(([d, t]) => `<li><small>${d}</small> ${esc(t)}</li>`).join('')}</ul></details>
     <details class="about-sec"><summary>Šaltiniai ir licencijos</summary><ul class="road-list">${SRC.map(([w, s, l, u]) => `<li><b>${esc(w)}</b> – ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s)}</a>` : esc(s)}${l ? ` <small>(${esc(l)})</small>` : ""}</li>`).join('')}</ul>
       <p class="hint">Programos kodas ir paruošti duomenys – <a href="${REPO}" target="_blank" rel="noopener">GitHub</a>.</p></details>
+    <details class="about-sec" id="aboutFresh"><summary>Duomenų šviežumas</summary>
+      <p class="hint"><b>Gyvai iš šaltinio</b> (atsinaujina kartu su juo): valstybiniai WMS / ArcGIS sluoksniai – upės, miškai ir kirtimai, melioracija, geologija ir dirvožemiai, paveldo ribos, seni žemėlapiai, ortofoto, teritorijų planavimas; keliai ir gatvės (OpenStreetMap); orai ir oro kokybė (kas valandą). Jų veikimas tikrinamas automatiškai kasdien.</p>
+      <ul class="road-list" id="freshList"><li><small>kraunama…</small></li></ul>
+      <p class="hint">Praeities rinkimai, istorija ir LiDAR modeliai nesikeičia.</p></details>
     <details class="about-sec"><summary>Atsakomybė</summary>
       <ul class="road-list">
         <li>Tai <b>neoficialus</b> žemėlapis – ne valstybės institucijos svetainė. Oficialūs duomenys – jų teikėjų sistemose.</li>
@@ -181,6 +186,13 @@
         <li>Brėžiniai ir nustatymai saugomi tik jūsų naršyklėje – niekur nesiunčiami.</li>
         <li>Žemėlapio vaizdai ir kai kurie sluoksniai kraunami tiesiai iš jų teikėjų (Esri, OpenStreetMap, INSPIRE geoportalas, TPDR, Vikipedija) – jie mato įprastą užklausą (IP adresą).</li>
       </ul></details>`;
+  const FRESH = [['stat', 'Statistika, biudžetai, amžiaus piramidės', 'kas mėnesį'], ['rc', 'Administracinės ribos, gyvenvietės, gatvės', 'kas mėnesį'],
+    ['tem', 'Saugomos teritorijos, Natura 2000, paveldas, potvyniai, maudyklos, įstaigos', 'kas mėnesį'], ['tinklai', 'Elektros linijos, vamzdynai, atliekos', 'kas mėnesį'],
+    ['sklypai', 'Žemės sklypai, kadastro vietovės', 'kas ketvirtį'], ['valdzia', 'Vyriausybė, merai, frakcijos', 'pokyčiai tikrinami kas savaitę'],
+    ['adresai', 'Adresų paieška', 'rankomis'], ['pastatai', '3D pastatai', 'rankomis, kartą per metus']];
+  fetch(new URL('data/atnaujinta.json', document.baseURI)).then(r => r.json()).then(j => {
+    document.getElementById('freshList').innerHTML = FRESH.map(([k, t, how]) => `<li><b>${esc(t)}</b> – ${j[k] ? esc(j[k]) : 'nežinoma'} <small>(${how})</small></li>`).join('');
+  }).catch(() => { document.getElementById('freshList').innerHTML = ''; });
   document.getElementById('aboutReport').onclick = report;
   document.getElementById('aboutWelcome').onclick = () => window.showWelcome?.();
 })();
