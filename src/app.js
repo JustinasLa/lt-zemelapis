@@ -231,8 +231,9 @@ async function init() {
   try { overlays = Overlays({ map, esc, beforeLayer: 'sel-line', showCard: html => { cardFeature = null; setSel(null); showCard(html); } }); } catch (e) { console.warn('overlays', e); }
   // meniu tvarka: svarbiausi ir įdomiausi skyriai viršuje, retesni – sugrupuoti į kaskadinius poskyrius
   try {
+    regroupGeo();
     menuOrder('#geoPanel', ['Žemės danga ir naudojimas', 'Saugomos teritorijos', 'Dirvožemiai', 'Geologija', 'Požeminis vanduo', 'Naudingosios iškasenos',
-      'Triukšmas ir oro tarša', 'Upės, ežerai ir pakrantės', 'Miškai ir medžioklė', 'Orai, oro kokybė ir poilsis gamtoje', 'Vanduo ir pavojai', 'Klimatas'],
+      'Triukšmas ir oro tarša', 'Upės, ežerai ir pakrantės', 'Miškai ir medžioklė', 'Poilsis', 'Klimatas'],
       { title: 'Žemės gelmės', items: ['Geologija', 'Požeminis vanduo', 'Naudingosios iškasenos'] });
     menuOrder('#netPanel', ['Melioracija', 'Smulkesni tinklai']);
     menuOrder('#histDrop', ['Seni žemėlapiai ir nuotraukos', 'Istoriniai administraciniai vienetai']);
@@ -872,6 +873,30 @@ function demoMoreBind() {
 }
 
 // skydelio grupių (details.geo-grp) tvarka pagal pavadinimus; nest – kelias grupes sudeda į vieną kaskadinį poskyrį
+// Gamtos poskyrių pertvarka (2026-12-27): sluoksniai iš skirtingų modulių sudedami į bendrus poskyrius.
+// Oro kokybė → „Triukšmas ir oro tarša“; kempingai ir maudyklos → naujas „Poilsis“; potvyniai → „Upės, ežerai ir pakrantės“.
+function regroupGeo() {
+  const root = document.getElementById('geoPanel'); if (!root) return;
+  const grpOf = t => [...root.querySelectorAll('details.geo-grp')].find(d => d.querySelector(':scope > summary')?.childNodes[0]?.textContent.trim() === t);
+  const rowOf = sel => root.querySelector(sel)?.closest('label.row');
+  const env = grpOf('Triukšmas ir oro tarša'), water = grpOf('Upės, ežerai ir pakrantės'), live = grpOf('Orai, oro kokybė ir poilsis gamtoje'), vp = grpOf('Vanduo ir pavojai');
+  // potvyniai ir maudyklos – iš teminių sluoksnių (themes.js): jiems reikia .tem-grp ir .tem-note naujoje grupėje
+  const asTem = g => { g.classList.add('tem-grp'); if (!g.querySelector(':scope > .tem-note')) g.insertAdjacentHTML('beforeend', '<p class="note tem-note" hidden></p>'); };
+  const put = (row, g) => { if (!row || !g) return; const note = g.querySelector(':scope > .tem-note, :scope > .env-about'); note ? g.insertBefore(row, note) : g.append(row); };
+  const rest = document.createElement('details'); rest.className = 'geo-grp'; rest.id = 'restGrp'; rest.innerHTML = '<summary>Poilsis <span class="geo-n"></span></summary>';
+  put(rowOf('input[data-ov="aq"]') || live?.querySelectorAll('label.row')[0], env);
+  put(rowOf('input[data-ov="tur"]') || live?.querySelector('label.row'), rest);
+  if (water) { asTem(water); put(rowOf('input[data-tem="flood"]'), water); }
+  asTem(rest); put(rowOf('input[data-tem="bath"]'), rest);
+  (live || vp || water)?.after(rest);
+  for (const g of [live, vp]) if (g && !g.querySelector('label.row')) g.remove();
+  // skaitikliai: kiekvienas modulis skaičiuoja tik savo sluoksnius, todėl po kiekvieno pakeitimo perskaičiuojama pagal visą grupę
+  const recount = () => root.querySelectorAll('details.geo-grp:not(.geo-nest)').forEach(g => {
+    const n = g.querySelectorAll('input:checked, .tem-chip.on').length, el = g.querySelector(':scope > summary .geo-n'); if (el) el.textContent = n ? `(${n})` : '';
+  });
+  root.addEventListener('change', () => setTimeout(recount, 0));
+  root.addEventListener('click', e => { if (e.target.closest('.tem-chip')) setTimeout(recount, 0); });
+}
 function menuOrder(sel, order, nest) {
   const root = document.querySelector(sel); if (!root) return;
   const title = d => d.querySelector(':scope > summary')?.childNodes[0]?.textContent.trim() || '';

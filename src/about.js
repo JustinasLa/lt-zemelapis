@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-27', 'Gamtos meniu paprastesnis: oro kokybė dabar – skiltyje „Triukšmas ir oro tarša“, kempingai, takai ir maudyklos – naujame poskyryje „Poilsis“, potvynių grėsmė – prie „Upės, ežerai ir pakrantės“.'],
     ['2026-12-27', 'Plyni kirtimai iš palydovų matomi ir iš toli: spalva pagal kirtimo laikotarpį, ryškūs kraštai. Savivaldybių herbai rodomi be balto fono.'],
     ['2026-12-27', 'Amžiaus piramidėse parašytos visos amžiaus grupės, o užvedus pelę (telefone – paspaudus) ant eilutės rodoma grupė ir vyrų bei moterų dalis.'],
     ['2026-12-27', 'Duomenys atnaujinami automatiškai: statistika, ribos, gatvės, saugomos teritorijos ir tinklai – kas mėnesį, sklypai – kas ketvirtį, valdžios pokyčiai tikrinami kas savaitę, o išorinių sluoksnių veikimas – kasdien. Skiltyje „Duomenų šviežumas“ matyti, kada kas atnaujinta. Seni miestų planai nebesislenka artinant.'],
