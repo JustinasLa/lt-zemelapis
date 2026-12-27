@@ -5,7 +5,8 @@
 #   rc       – administracinės ribos, gyvenvietės, gatvės (govlt/national-boundaries, RC)
 #   tem      – saugomos teritorijos, Natura 2000, paveldas, potvyniai, maudyklos, įvykiai, gyventojų gardelė, įstaigos
 #   tinklai  – elektros linijos, vamzdynai, atliekos (INSPIRE)
-#   sklypai  – žemės sklypai (govlt, RC) → Cloudflare R2; reikia AWS_* (R2) aplinkos kintamųjų; po to kadastro vietovės
+#   sklypai  – žemės sklypai (govlt, RC) → Cloudflare R2; reikia AWS_* (R2) aplinkos kintamųjų; po to kadastro vietovės (kv)
+#   kv       – tik kadastro vietovės iš jau įkeltų sklypų
 # Kiekviena dalis daroma atskirai: jei viena nepavyksta, kitos vis tiek atnaujinamos.
 # Apsauga: jei naujas failas daugiau nei 30 % mažesnis už seną, pakeitimas atmetamas (šaltinis grąžino ne viską).
 # Atnaujintų dalių datos įrašomos į data/atnaujinta.json (rodomos svetainėje).
@@ -82,10 +83,21 @@ do_sklypai() {
   for f in "$S"/*.pmtiles; do aws s3 cp --only-show-errors "$f" "s3://lt-zemelapis/sklypai/$(basename "$f")" --endpoint-url "$R2_ENDPOINT"; done
   aws s3 cp --only-show-errors "$S/meta.json" s3://lt-zemelapis/sklypai/meta.json --endpoint-url "$R2_ENDPOINT" --content-type application/json
   cp "$S/meta.json" data/sklypai/meta.json
-  # kadastro vietovės skaičiuojamos iš sklypų plytelių (laikinai nukopijuojamos į data/sklypai/, į git nekeliamos)
+}
+
+# kadastro vietovės skaičiuojamos iš sklypų plytelių (laikinai data/sklypai/, į git nekeliamos)
+do_kv() {
+  local S="$TMP/sklypai"
+  if ! ls "$S"/sklypai-[0-9].pmtiles >/dev/null 2>&1; then
+    mkdir -p "$S"
+    for f in $(python3 -c "import json;print(' '.join(p['file'] for p in json.load(open('data/sklypai/meta.json'))['parts']))"); do
+      curl -fsSL --retry 3 -o "$S/$f" "https://duomenys.lt-zemelapis.lt/sklypai/$f"
+    done
+  fi
   cp "$S"/sklypai-[0-9].pmtiles data/sklypai/
-  python3 scripts/kadastro-vietoves.py || echo "kadastro vietovės neperskaičiuotos"
+  python3 scripts/kadastro-vietoves.py; local rc=$?
   rm -f data/sklypai/*.pmtiles
+  return $rc
 }
 
 for part in "$@"; do
@@ -94,7 +106,8 @@ for part in "$@"; do
     rc)      run rc data/rc -- do_rc ;;
     tem)     run tem data/tem -- do_tem ;;
     tinklai) run tinklai data/tinklai -- do_tinklai ;;
-    sklypai) run sklypai data/sklypai data/tem/kadastro-vietoves.json.gz -- do_sklypai ;;
+    sklypai) run sklypai data/sklypai -- do_sklypai && run kv data/tem/kadastro-vietoves.json.gz -- do_kv ;;
+    kv)      run kv data/tem/kadastro-vietoves.json.gz -- do_kv ;;
     *) echo "Nežinoma dalis: $part"; FAIL+=("$part") ;;
   esac
 done

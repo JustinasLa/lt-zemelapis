@@ -62,7 +62,12 @@ def px2ll(px, py):
     lon = X / n * 360 - 180; lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * Y / n)))); return lon, lat
 inv = {v: k for k, v in codes.items()}
 border = unary_union([shape(f['geometry']).buffer(0) for f in json.load(open('data/savivaldybes.json'))['features']])
-SAV = {int(k): v['name'] for k, v in json.load(open('/tmp/sav.json')).items()}
+OLD = {}
+try:
+    SAV = {int(k): v['name'] for k, v in json.load(open('/tmp/sav.json')).items()}
+except FileNotFoundError:  # automatiniame atnaujinime – savivaldybė pagal tą pačią vietovę ankstesniame rezultate
+    SAV = {}
+    OLD = {f['properties']['kodas']: f['properties']['sav'] for f in json.load(gzip.open('data/tem/kadastro-vietoves.json.gz'))['features']}
 feats = []
 for geom, val in rasterio.features.shapes(full, mask=full > 0, connectivity=4, transform=rasterio.transform.Affine.identity()):
     feats.append((int(val), geom))
@@ -77,6 +82,6 @@ for val, gs in groups.items():
     if g.is_empty: continue
     g = shapely.set_precision(g, 1e-5)
     n, ha, mc = info[c]
-    out.append({'type': 'Feature', 'properties': {'kodas': c, 'sav': SAV.get(mc.most_common(1)[0][0], ''), 'n': n, 'ha': round(ha)}, 'geometry': mapping(g)})
+    out.append({'type': 'Feature', 'properties': {'kodas': c, 'sav': SAV.get(mc.most_common(1)[0][0]) or OLD.get(c, ''), 'n': n, 'ha': round(ha)}, 'geometry': mapping(g)})
 json.dump({'type': 'FeatureCollection', 'features': out}, gzip.open('data/tem/kadastro-vietoves.json.gz', 'wt'), separators=(',', ':'))
 print('išsaugota', len(out))

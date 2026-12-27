@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       dalys:
-        description: 'Ką atnaujinti (tarpais): stat rc tem tinklai sklypai valdzia'
+        description: 'Ką atnaujinti (tarpais): stat rc tem tinklai sklypai kv valdzia'
         default: 'stat rc tem tinklai'
 permissions:
   contents: write
