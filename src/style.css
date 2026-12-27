@@ -962,3 +962,8 @@ details.src-more[open]>summary{margin-bottom:4px}
 :is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row:has(> input:first-child) small{padding-left:0!important;margin-top:1px!important}
 .pyr-tip small{display:block;margin-top:3px;opacity:.7;font-size:11px}
 .pyr-rows{user-select:none;-webkit-user-select:none}
+/* klimato legenda */
+.klim-bar{display:flex;height:12px;border-radius:3px;overflow:hidden;margin:6px 0 2px}
+.klim-ticks{position:relative;height:16px;font-size:11px;color:var(--muted);margin:0 8px 4px}
+.klim-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.klim-val{font-size:20px;margin:4px 0}
