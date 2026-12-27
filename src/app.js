@@ -796,10 +796,14 @@ function coaClearWhite(img) {
     return c.toDataURL('image/png');
   } catch { return null; }
 }
+// savo serveryje turimi herbai (data/herbai/index.json, scripts/herbai.py) – greita ir nepriklauso nuo Wikimedia
+let HOWN = null;
+const herbOwn = () => HOWN || (HOWN = fetch('data/herbai/index.json?v=' + (window.APP_V || '')).then(r => r.ok ? r.json() : []).then(a => new Set(a)).catch(() => new Set()));
 function coatOfArms(qid) {
   if (!qid) return Promise.resolve(null);
   if (!coaCache.has(qid)) coaCache.set(qid, (async () => {
-    const hm = await herbMap();
+    const [hm, own] = await Promise.all([herbMap(), herbOwn()]);
+    if (own.has(qid)) return 'data/herbai/' + qid + '.png?v=' + (window.APP_V || '');  // savo serveryje, jau be balto fono
     if (hm[qid]) return 'https://upload.wikimedia.org/wikipedia/commons/thumb/' + hm[qid];
     const cl = await wdClaims(qid);
     let file = wdFirst(cl, 'P94');
@@ -975,17 +979,21 @@ function adminCard(lvl, f, lngLat) {
     let filled = false; // užklausa siunčiama tik atidarius „Daugiau informacijos“
     $('#moreInfo').addEventListener('toggle', e => { if (e.target.open && !filled) { filled = true; plans.fillMunicipalityCard($('#bpDocs'), { lng: pt[0], lat: pt[1] }); } });
   }
+  const coaFor = p.wikidata;
   coatOfArms(p.wikidata).then(url => {
     const img = $('#cardBody .coa');
-    if (!url || !img || cardFeature?.f !== f) return;
+    // tikrinama pagal tą pačią vietovę (kortelės objektas pasikeičia, kai užsikrauna tikslesnė riba)
+    if (!url || !img || cardFeature?.f?.properties?.wikidata !== coaFor) return;
     img.onload = () => { img.hidden = false; if (!img.dataset.cl) { img.dataset.cl = 1; const d = coaClearWhite(img); if (d) img.src = d; } };
     // jei miniatiūros nėra (pvz. originalas mažesnis) – originalas per Special:FilePath; jei neleidžia CORS – be fono šalinimo
+    const own = url.startsWith('data/herbai/');
     img.onerror = () => {
+      if (own && !img.dataset.wm) { img.dataset.wm = 1; herbMap().then(hm => { if (hm[p.wikidata]) { img.removeAttribute('crossorigin'); img.dataset.cl = 1; img.src = 'https://upload.wikimedia.org/wikipedia/commons/thumb/' + hm[p.wikidata]; } }); return; }
       const m = url.match(/\/thumb\/\w\/\w\w\/([^/]+)\//);
       if (m && !img.dataset.fb) { img.dataset.fb = 1; img.src = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + m[1] + '?width=120'; }
       else if (img.crossOrigin) { img.removeAttribute('crossorigin'); img.dataset.cl = 1; img.src = url; }
     };
-    img.crossOrigin = 'anonymous';
+    if (own) img.dataset.cl = 1; else img.crossOrigin = 'anonymous';
     img.src = url;
   });
 }

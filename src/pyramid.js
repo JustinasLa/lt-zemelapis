@@ -46,11 +46,11 @@ window.AgePyramid = (() => {
     const lines = o.lines !== false;
     if (lines) s += `<path d="${path(m0, -1)}" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".85"/><path d="${path(f0, 1)}" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".85"/>`;
     if (lines && cmp) s += `<path d="${path(lm, -1)}" fill="none" stroke="#f2b705" stroke-width="1.3" stroke-dasharray="3 2"/><path d="${path(lf, 1)}" fill="none" stroke="#f2b705" stroke-width="1.3" stroke-dasharray="3 2"/>`;
-    // nematomos visos eilutės juostos – užvedus pelę ar paspaudus rodomas paaiškinimas (žr. žemiau)
-    for (let i = 0; i < n; i++) {
-      const tip = `${D.g[i]} m.|Vyrai: ${nf(m[i], 1)} % (${nf(r.m[i])})|Moterys: ${nf(f[i], 1)} % (${nf(r.f[i])})|Iš viso: ${nf(m[i] + f[i], 1)} %` + (lines ? `|Prieš 10 m.: ${nf(m0[i] + f0[i], 1)} %` : '') + (cmp ? `|Visa Lietuva: ${nf(lm[i] + lf[i], 1)} %` : '');
-      s += `<rect class="pyr-hit" x="0" y="${y(i) - 1}" width="${W}" height="${rowH}" fill="transparent" data-tip="${tip}"/>`;
-    }
+    // nematomos visos eilutės juostos – užvedus pelę ar paspaudus rodomas paaiškinimas; tempiant pele – kelių grupių suma (žr. žemiau)
+    s += `<g class="pyr-rows" data-lines="${lines ? 1 : ''}" data-cmp="${cmp ? 1 : ''}">`;
+    for (let i = 0; i < n; i++)
+      s += `<rect class="pyr-hit" x="0" y="${y(i) - 1}" width="${W}" height="${rowH}" fill="transparent" data-i="${i}" data-g="${D.g[i]}" data-m="${r.m[i]}" data-f="${r.f[i]}" data-pm="${m[i]}" data-pf="${f[i]}" data-p0="${m0[i] + f0[i]}" data-pl="${lm[i] + lf[i]}"/>`;
+    s += '</g>';
     // legenda su ženklais
     if (lines) s += `<g font-size="9" fill="currentColor"><line x1="${mid - 110}" y1="${H - 6}" x2="${mid - 92}" y2="${H - 6}" stroke="currentColor" stroke-width="1.3"/><text x="${mid - 88}" y="${H - 3}" opacity=".8">${D.y0} m.</text>` +
       (cmp ? `<line x1="${mid - 20}" y1="${H - 6}" x2="${mid - 2}" y2="${H - 6}" stroke="#f2b705" stroke-width="1.3" stroke-dasharray="3 2"/><text x="${mid + 2}" y="${H - 3}" opacity=".8">visa Lietuva</text>` : '') + `</g>`;
@@ -58,21 +58,50 @@ window.AgePyramid = (() => {
     s += '</svg>';
     return s;
   }
-  // paaiškinimo langelis prie pelės (kompiuteryje) arba po pirštu (telefone)
-  let tipEl = null, hl = null;
-  const showTip = (t, x, yy) => {
+  // paaiškinimo langelis prie pelės (kompiuteryje) arba po pirštu (telefone); nuspaudus ir tempiant pele – pasirinktų grupių suma
+  let tipEl = null, drag = null, held = null;
+  const rowsOf = t => [...t.parentNode.querySelectorAll('.pyr-hit')];
+  const label = (a, b) => {
+    const g1 = a.dataset.g, g2 = b.dataset.g;
+    if (a === b) return g1 + ' m.';
+    const lo = g1.split(/[–-]/)[0], hi = g2.includes('+') ? null : g2.split(/[–-]/)[1];
+    return hi ? `${lo}–${hi} m.` : `${lo} m. ir vyresni`;
+  };
+  function showTip(sel, x, yy) {
     if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'pyr-tip'; document.body.appendChild(tipEl); }
-    const [h, ...rows] = t.dataset.tip.split('|');
-    tipEl.innerHTML = `<b>${h}</b>` + rows.map(r => `<div>${r}</div>`).join('');
-    tipEl.hidden = false;
+    const all = rowsOf(sel[0]), g = sel[0].parentNode;
+    all.forEach(e => e.classList.toggle('on', sel.includes(e)));
+    const S = k => sel.reduce((v, e) => v + +e.dataset[k], 0);
+    const pm = S('pm'), pf = S('pf');
+    let h = `<b>${label(sel[0], sel[sel.length - 1])}</b><div>Vyrai: ${nf(pm, 1)} % (${nf(S('m'))})</div><div>Moterys: ${nf(pf, 1)} % (${nf(S('f'))})</div><div>Iš viso: <b style="display:inline">${nf(pm + pf, 1)} %</b> (${nf(S('m') + S('f'))})</div>`;
+    if (g.dataset.lines) h += `<div>Prieš 10 m.: ${nf(S('p0'), 1)} %</div>`;
+    if (g.dataset.cmp) h += `<div>Visa Lietuva: ${nf(S('pl'), 1)} %</div>`;
+    if (sel.length === 1 && !drag && matchMedia('(pointer: fine)').matches) h += '<small>Nuspausk ir tempk – kelių grupių suma</small>';
+    tipEl.innerHTML = h; tipEl.hidden = false;
     const w = tipEl.offsetWidth, ht = tipEl.offsetHeight;
     tipEl.style.left = Math.max(4, Math.min(innerWidth - w - 4, x + 14)) + 'px';
     tipEl.style.top = Math.max(4, Math.min(innerHeight - ht - 4, yy - ht - 10)) + 'px';
-    if (hl !== t) { hl?.classList.remove('on'); hl = t; t.classList.add('on'); }
-  };
-  const hideTip = () => { if (tipEl) tipEl.hidden = true; hl?.classList.remove('on'); hl = null; };
-  document.addEventListener('pointermove', e => { const t = e.target.closest?.('.pyr-hit'); t ? showTip(t, e.clientX, e.clientY) : hl && hideTip(); }, { passive: true });
-  document.addEventListener('pointerdown', e => { const t = e.target.closest?.('.pyr-hit'); t ? showTip(t, e.clientX, e.clientY) : hideTip(); }, { passive: true });
+  }
+  const hideTip = () => { if (tipEl) tipEl.hidden = true; document.querySelectorAll('.pyr-hit.on').forEach(e => e.classList.remove('on')); };
+  const range = (a, b) => { const all = rowsOf(a), i = +a.dataset.i, j = +b.dataset.i; return all.filter(e => +e.dataset.i >= Math.min(i, j) && +e.dataset.i <= Math.max(i, j)).sort((p, q) => p.dataset.i - q.dataset.i); };
+  const hitAt = (e, g) => { const el = document.elementFromPoint(e.clientX, e.clientY); const t = el?.closest?.('.pyr-hit'); if (t && t.parentNode === g) return t;
+    // už piramidės ribų – artimiausia eilutė pagal aukštį
+    const rs = rowsOf(g.firstElementChild); let best = null, bd = 1e9; for (const r of rs) { const bb = r.getBoundingClientRect(), d = Math.abs(bb.top + bb.height / 2 - e.clientY); if (d < bd) { bd = d; best = r; } } return best; };
+  document.addEventListener('pointerdown', e => {
+    const t = e.target.closest?.('.pyr-hit');
+    held = null;
+    if (!t) { hideTip(); return; }
+    if (e.pointerType === 'mouse' && e.button === 0) { drag = { a: t, g: t.parentNode }; e.preventDefault(); }
+    showTip([t], e.clientX, e.clientY);
+  });
+  document.addEventListener('pointermove', e => {
+    if (drag) { const b = hitAt(e, drag.g); if (b) { drag.n = range(drag.a, b).length; showTip(range(drag.a, b), e.clientX, e.clientY); } return; }
+    const t = e.target.closest?.('.pyr-hit');
+    if (held) { if (t?.parentNode === held) return; held = null; }
+    if (t) showTip([t], e.clientX, e.clientY); else if (e.pointerType === 'mouse') hideTip();
+  }, { passive: true });
+  // atleidus – pasirinkimas lieka matomas, kol pelė vėl pajudės už piramidės ribų
+  document.addEventListener('pointerup', () => { if (drag?.n > 1) held = drag.g; drag = null; });
   document.addEventListener('scroll', hideTip, { passive: true, capture: true });
   return { load, has, svg, stats, src: () => D?.src || '' };
 })();

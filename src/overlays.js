@@ -24,7 +24,7 @@
         attr: 'Vandens telkinių 5 m apsaugos juostos – Žemės ūkio duomenų centras', about: 'Mažų upelių, griovių ir kitų telkinių, kuriems neišskirta platesnė juosta, 5 m apsaugos juostos.' }
     ] },
     { panel: '#geoPanel', id: 'ovForest', title: 'Miškai ir medžioklė', items: [
-      { id: 'mkd', t: 'Miškų kadastras', d: 'miško kvartalai ir sklypai (VMT)', arc: R + 'vmt_mkd', show: '0,1', minz: 12,
+      { id: 'mkd', t: 'Miškų kadastras', d: 'miško kvartalai ir sklypai (VMT)', arc: R + 'vmt_mkd', show: '0,1', minz: 12, subs: [['0', 'Kvartalai'], ['1', 'Miško sklypai']],
         attr: 'Miškų valstybės kadastras – Valstybinė miškų tarnyba', about: 'Miško kvartalai ir taksaciniai sklypai iš Miškų valstybės kadastro. Paspaudus sklypą – kvartalo ir sklypo numeriai, plotas.' },
       { id: 'kirts', t: 'Plyni kirtimai iš palydovų', d: 'VMT nustatyti iš Sentinel-2 vaizdų: kirtimo data, plotas, sklypas', arc: VMT + 'sentinel_plyni_kirtimai', minz: 7,
         // serverio stilius – ploni pilki kontūrai, todėl perpiešiame: spalva pagal laikotarpį, pusiau permatomas užpildas, storas kraštas (matosi ir iš toli)
@@ -32,6 +32,18 @@
         leg: '<div class="ov-leg">' + [['#ff9800', '2023 m. balandis–rugsėjis'], ['#f44336', '2023 m. kovas – 2024 m. kovas'], ['#e91e63', '2024 m. kovas–liepa']].map(([c, t]) => `<span><i style="display:inline-block;width:16px;height:11px;background:${c}70;border:2px solid ${c};margin-right:6px"></i>${t}</span>`).join('') + '</div><p class="ld-txt">Kirtimo laikotarpis (pagal palydovo nuotraukas). Iš toli – taškeliai, priartinus – kirtaviečių ribos.</p>',
         attr: 'Plyni kirtimai pagal Sentinel-2 – Valstybinė miškų tarnyba', about: 'Valstybinė miškų tarnyba palydovinių vaizdų pokyčius automatiškai atpažįsta kaip plynus kirtimus. Paspaudus – kirtimo laikotarpis, plotas, kvartalas ir sklypas, medyno amžius ir aukštis.' },
       { id: 'vmt', t: 'Miškų grupės ir saugomi miško objektai', d: 'miškų pogrupiai, kertinės miško buveinės, genetiniai ištekliai (VMT)', arc: R + 'vmt_miskai', show: '3,7,8', minz: 11,
+        // originalus stilius – ištisinis šviesiai žalias „lapas“ ant visų ūkinių miškų ir tankūs brūkšniai; perpiešiame savo spalvomis
+        dyn: (() => {
+          const sfs = (c, a, oc, w, st = 'esriSFSSolid', ls = 'esriSLSSolid') => ({ type: 'esriSFS', style: st, color: [...c, a], outline: { type: 'esriSLS', style: ls, color: oc, width: w } });
+          const G = [['1', [220, 40, 40], 110, 1.4], ['2', [255, 140, 0], 70, 1.1], ['3', [170, 70, 200], 65, 1.1]];
+          return [
+            { id: 8, source: { type: 'mapLayer', mapLayerId: 8 }, drawingInfo: { renderer: { type: 'simple', symbol: sfs([46, 125, 50], 22, [46, 125, 50, 200], 0.9) } } },
+            { id: 7, source: { type: 'mapLayer', mapLayerId: 7 }, drawingInfo: { renderer: { type: 'uniqueValue', field1: 'grupe', defaultSymbol: sfs([0, 0, 0], 0, [90, 160, 90, 130], 0.5, 'esriSFSNull'),
+              uniqueValueInfos: G.map(([v, c, a, w]) => ({ value: v, label: v, symbol: sfs(c, a, [...c, 255], w) })) } } },
+            { id: 3, source: { type: 'mapLayer', mapLayerId: 3 }, drawingInfo: { renderer: { type: 'simple', symbol: sfs([236, 64, 190], 90, [236, 64, 190, 255], 1.2) } } }];
+        })(),
+        leg: '<div class="ov-leg">' + [['#dc2828', 'I – rezervatiniai miškai', 1], ['#ff8c00', 'II – ekosistemų apsaugos ir rekreaciniai', 1], ['#aa46c8', 'III – apsauginiai miškai', 1], ['#5aa05a', 'IV – ūkiniai miškai (tik riba)', 0], ['#ec40be', 'kertinės miško buveinės', 1], ['#2e7d32', 'valstybinės reikšmės miškai', 0.2]]
+          .map(([c, t, f]) => `<span><i style="display:inline-block;width:16px;height:11px;background:${f ? c + (f === 1 ? '66' : '22') : 'transparent'};border:2px solid ${c};margin-right:6px"></i>${t}</span>`).join('') + '</div>',
         attr: 'Miškų duomenys – Valstybinė miškų tarnyba', about: 'Miškų grupės ir pogrupiai (rezervatiniai, ekosistemų apsaugos, rekreaciniai, ūkiniai), kertinės miško buveinės ir valstybinės reikšmės miškų ribos.' },
       { id: 'medz', t: 'Medžioklės plotų vienetai', d: 'ribos, pavadinimai ir naudotojai (Medžioklės IS)', pm: 'https://cdn.biip.lt/tiles/medziokle/pmtiles/hunting-areas.pmtiles', pmLayer: 'hunting_areas',
         attr: '© Medžioklės informacinė sistema (Aplinkos ministerija, BIIP)', about: 'Medžioklės plotų vienetai: kiekvieno ribos, pavadinimas ir medžioklės plotų naudotojas (būrelis ar klubas). Duomenys – Medžioklės informacinė sistema.' }
@@ -89,9 +101,16 @@
   ];
   const ITEMS = new Map(GROUPS.flatMap(g => g.items.map(it => [it.id, { ...it, group: g }])));
 
+  // pasirenkami ArcGIS posluoksniai (it.subs) – pvz. miškų kadastre kvartalai ir (ar) sklypai
+  const subSel = new Map();
+  const curShow = it => {
+    if (!it.subs) return it.show;
+    if (!subSel.has(it.id)) { let v = null; try { v = localStorage.getItem('ltz-sub-' + it.id); } catch { } subSel.set(it.id, new Set(v ? v.split(',') : it.subs.map(x => x[0]))); }
+    return [...subSel.get(it.id)].join(',');
+  };
   const tileUrl = it => it.wms
     ? `${it.wms}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${encodeURIComponent(it.layers)}&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT=image/png&TRANSPARENT=true`
-    : `${it.arc}/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true&f=image${it.show ? '&layers=show:' + it.show : ''}${it.dyn ? '&dynamicLayers=' + encodeURIComponent(JSON.stringify(it.dyn)) : ''}`;
+    : `${it.arc}/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true&f=image${curShow(it) ? '&layers=show:' + curShow(it) : ''}${it.dyn ? '&dynamicLayers=' + encodeURIComponent(JSON.stringify(it.dyn)) : ''}`;
   // visos išorinės plytelės – per „ovx://“: pakartotinis bandymas, jei serveris neatsakė (kitaip lieka baltos skylės),
   // ir, jei reikia, apkarpymas Lietuvos kontūru (nuskenuoti atlaso žemėlapiai turi baltą foną už sienos)
   let LT_RING = null;
@@ -245,13 +264,22 @@
       const html = await legendHtml(it);
       if (!on.has(it.id)) return;
       LegendDock.set(k, { match: '^ov-' + it.id + '$', title: it.t, off: () => toggle(it.id, false),
-        html: `<div class="ov-legbox">${html}</div><p class="src">Šaltinis: ${esc(it.attr || '')}</p>`, about: it.about });
+        html: (it.subs ? `<div class="ov-subs">${it.subs.map(([l, t]) => `<label class="row"><input type="checkbox" class="ov-sub" data-id="${it.id}" data-l="${l}"${curShow(it).split(',').includes(l) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div>` : '') +
+          `<div class="ov-legbox">${html}</div><p class="src">Šaltinis: ${esc(it.attr || '')}</p>`, about: it.about });
     }
 
     // ---- sluoksniai ----
     const gjData = new Map(); let CULT = null;
     window.ltHideModern = () => on.has('tarp');
     let tarpFill = false; try { tarpFill = localStorage.getItem('ltz-tarp-fill') === '1'; } catch { }
+    document.addEventListener('change', e => {
+      if (!e.target.classList?.contains('ov-sub')) return;
+      const it = ITEMS.get(e.target.dataset.id); if (!it) return;
+      curShow(it); const set = subSel.get(it.id), l = e.target.dataset.l;
+      if (e.target.checked) set.add(l); else if (set.size > 1) set.delete(l); else { e.target.checked = true; return; }
+      try { localStorage.setItem('ltz-sub-' + it.id, [...set].join(',')); } catch { }
+      map.getSource('ov-' + it.id)?.setTiles([viaOvx(tileUrl(it), it.clip)]);
+    });
     document.addEventListener('change', e => {
       if (!e.target.classList?.contains('tarp-fill')) return;
       tarpFill = e.target.checked; try { localStorage.setItem('ltz-tarp-fill', tarpFill ? '1' : '0'); } catch { }
@@ -490,7 +518,7 @@
       }
       if (it.arc) {
         const s = res * 256, ext = [x - s, y - s, x + s, y + s].join(',');
-        const u = `${it.arc}/MapServer/identify?f=json&geometry=${x},${y}&geometryType=esriGeometryPoint&sr=3857&mapExtent=${ext}&imageDisplay=512,512,96&tolerance=6&returnGeometry=false&layers=${it.show ? 'visible:' + it.show : 'visible'}`;
+        const u = `${it.arc}/MapServer/identify?f=json&geometry=${x},${y}&geometryType=esriGeometryPoint&sr=3857&mapExtent=${ext}&imageDisplay=512,512,96&tolerance=6&returnGeometry=false&layers=${curShow(it) ? 'visible:' + curShow(it) : 'visible'}`;
         const j = await (await fetch(u)).json();
         return (j.results || []).slice(0, 4).map(r => ({ 'Sluoksnis': r.layerName, ...r.attributes }));
       }

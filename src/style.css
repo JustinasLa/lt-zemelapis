@@ -955,3 +955,10 @@ details.src-more[open]>summary{margin-bottom:4px}
 .pyr-hit.on { fill: rgba(255,255,255,.12); }
 .pyr-tip { position: fixed; z-index: 9999; pointer-events: none; background: rgba(20,24,30,.95); color: #fff; font: 12px/1.35 system-ui, sans-serif; padding: 6px 9px; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.35); white-space: nowrap; }
 .pyr-tip b { display: block; margin-bottom: 2px; }
+/* sluoksnių eilutės: varnelė kairėje, ilgas pavadinimas lūžta šalia jos (ne į naują eilutę po varnele) */
+:is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row:has(> input:first-child){display:grid;grid-template-columns:auto 1fr;column-gap:8px;row-gap:0;align-items:start}
+:is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row:has(> input:first-child) > input:first-child{margin-top:2px;grid-row:span 2}
+:is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row:has(> input:first-child) > :not(input:first-child){grid-column:2}
+:is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row:has(> input:first-child) small{padding-left:0!important;margin-top:1px!important}
+.pyr-tip small{display:block;margin-top:3px;opacity:.7;font-size:11px}
+.pyr-rows{user-select:none;-webkit-user-select:none}
