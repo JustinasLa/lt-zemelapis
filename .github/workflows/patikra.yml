@@ -1,0 +1,36 @@
+name: Sluoksnių patikra
+on:
+  schedule:
+    - cron: '17 4 * * *'   # kasdien ~6:17–7:17 Lietuvos laiku
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  patikra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Tikrinti šaltinius
+        id: p
+        run: |
+          set +e
+          node scripts/patikra.mjs --md ataskaita.md --json ataskaita.json
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat ataskaita.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Pranešti per GitHub užduotį
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T="Neveikia sluoksniai (automatinė patikra)"
+          N=$(gh issue list --state open --search "\"$T\" in:title" --json number -q '.[0].number')
+          if [ "${{ steps.p.outputs.code }}" != "0" ]; then
+            if [ -n "$N" ]; then gh issue comment "$N" -F ataskaita.md
+            else gh issue create -t "$T" -F ataskaita.md; fi
+            exit 1
+          elif [ -n "$N" ]; then
+            gh issue comment "$N" -b "Visi šaltiniai vėl veikia – uždaroma automatiškai."; gh issue close "$N"
+          fi
