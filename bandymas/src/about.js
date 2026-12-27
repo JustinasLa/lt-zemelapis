@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-27', 'Nauji klimato žemėlapiai: temperatūra (metų, sausio, liepos), krituliai, saulės spinduliuotė, vėjas, aktyviųjų temperatūrų suma ir vegetacijos trukmė. Vektoriniai – ryškūs bet kokiu masteliu, su izolinijomis; paspaudus rodoma vietos reikšmė. Duomenys – WorldClim 2.1 (1970–2000 m.). Nuskenuoti atlaso lapai pakeisti, paliktas tik klimatinis rajonavimas.'],
     ['2026-12-27', 'Herbai kraunami iš mūsų serverio – greitai, patikimai ir be balto fono. Ištaisyta klaida, dėl kurios herbas kartais neatsirasdavo.'],
     ['2026-12-27', 'Amžiaus piramidėje kompiuteriu galima nuspausti ir tempti per kelias eilutes – rodoma visos pasirinktos amžiaus grupės dalis (pvz. 20–64 m.).'],
     ['2026-12-27', 'Miškų kadastre legendoje galima pasirinkti kvartalus, sklypus ar abu. Miškų grupės perpieštos: nebeuždengia visų miškų šviesiu lapu – spalvomis rodomi tik saugomi miškai, ūkiniai – tik riba.'],
@@ -101,6 +102,7 @@
     ['2026-12-16', 'Pirmoji versija: pagrindai, reljefas, administracinės ribos, braižymas ir matavimai']];
   // [kas, šaltinis, licencija, nuoroda]
   const SRC = [
+    ['Klimato žemėlapiai (temperatūra, krituliai, spinduliuotė, vėjas, aktyviųjų temperatūrų suma, vegetacijos trukmė)', 'WorldClim 2.1 – Fick, S.E. ir R.J. Hijmans (2017), 1970–2000 m. normos', 'CC BY 4.0', 'https://www.worldclim.org/'],
     ['Administracinės ribos, gyvenamosios vietovės, gatvės, žemės sklypai, kadastro vietovės, kadastro numerių paieška', '© Registrų centras (per govlt/national-boundaries)', 'CC BY 4.0', 'https://github.com/govlt/national-boundaries'],
     ['Žemės verčių zonos ir vidutinės vertės', 'Registrų centras, masinis žemės vertinimas 2025-08-01 (valstybės teritorijos ataskaita, patvirtino NŽT)', 'vieši vertinimo rezultatai', 'https://nzt.lrv.lt/lt/veiklos-sritys/masinio-zemes-vertinimo-dokumentai/'],
     ['Upės, ežerai, pakrantės juostos ir apsaugos zonos', 'Aplinkos apsaugos agentūra (UETK)', 'vieši duomenys', 'https://uetk.biip.lt/'],

@@ -56,18 +56,19 @@
         attr: '© OpenStreetMap bendraautoriai (ODbL), per Overpass API', src: 'https://www.openstreetmap.org/',
         about: 'Turizmo objektai iš OpenStreetMap: kempingai ir stovyklavietės, poilsiavietės, apžvalgos bokštai ir aikštelės, pažintiniai bei turistiniai takai. Duomenis pildo savanoriai, todėl kai kur gali trūkti.' }
     ] },
+    // klimatas: savi vektoriniai žemėlapiai iš WorldClim 2.1 (scripts/klimatas.py) – ryškūs bet kokiu masteliu, paspaudus – reikšmė;
+    // atlaso lapas paliktas tik klimatiniam rajonavimui (tikslesnio pakeitimo nėra)
     { panel: '#geoPanel', id: 'ovClimate', title: 'Klimatas', radio: true, items: [
-      { id: 'kt', t: 'Vidutinė metinė oro temperatūra', wms: ATLAS, layers: 'Atlasas_Tema-3_25_1' },
-      { id: 'kkr', t: 'Vidutiniai metiniai krituliai', wms: ATLAS, layers: 'Atlasas_Tema-3_26_2' },
-      { id: 'ksau', t: 'Saulės spindėjimo trukmė', wms: ATLAS, layers: 'Atlasas_Tema-3_25_3' },
-      { id: 'ksp', t: 'Saulės spinduliuotė', wms: ATLAS, layers: 'Atlasas_Tema-3_24_1' },
-      { id: 'kv', t: 'Vėjo režimas', wms: ATLAS, layers: 'Atlasas_Tema-3_25_8' },
-      { id: 'kps', t: 'Pavasario šalnos', wms: ATLAS, layers: 'Atlasas_Tema-3_28_1' },
-      { id: 'kveg', t: 'Aktyviųjų (> 10 °C) temperatūrų sumos', wms: ATLAS, layers: 'Atlasas_Tema-3_25_7' },
-      { id: 'kraj', t: 'Klimatinis rajonavimas', wms: ATLAS, layers: 'Atlasas_Tema-3_27_6' }
-    ].map(x => ({ ...x, attr: 'Lietuvos nacionalinis atlasas, I tomas (2014), tema „Klimatas“ – NŽT, geoportal.lt', opacity: 0.85, clip: 'lt',
-      leg: '<p class="ld-txt">Tai nuskenuotas atlaso žemėlapis – reikšmės ir izolinijos užrašytos pačiame paveiksle (priartink, kad perskaitytum).</p>',
-      about: 'Lietuvos nacionalinio atlaso klimato žemėlapiai (daugiametės normos). Tai apibendrintas, smulkaus mastelio vaizdas – tinka palyginti regionus, ne konkrečias vietas.' })) },
+      ...[['t_metai', 'Vidutinė metinė oro temperatūra'], ['t_sausis', 'Sausio vidutinė temperatūra'], ['t_liepa', 'Liepos vidutinė temperatūra'],
+        ['krituliai', 'Metiniai krituliai'], ['krit_silt', 'Šiltojo laikotarpio (IV–X) krituliai'], ['spinduliuote', 'Saulės spinduliuotė per metus'],
+        ['vejas', 'Vidutinis vėjo greitis'], ['akt10', 'Aktyviųjų (> 10 °C) temperatūrų suma'], ['veg5', 'Vegetacijos laikotarpio trukmė']]
+        .map(([k, t]) => ({ id: 'k_' + k, t, klim: k, opacity: 0.72,
+          attr: 'WorldClim 2.1 (Fick & Hijmans, 2017), CC BY 4.0 – 1970–2000 m. vidurkiai, ~1 km tinklelis',
+          about: 'Klimato normos iš WorldClim 2.1 – stočių matavimų interpoliacija su reljefu ir palydovų duomenimis (~1 km tinklelis, 1970–2000 m. vidurkiai). Tinka palyginti regionus; konkrečios vietos reikšmė apytikslė. Aktyviųjų temperatūrų suma ir vegetacijos trukmė apskaičiuotos iš mėnesių vidurkių.' })),
+      { id: 'kraj', t: 'Klimatinis rajonavimas (atlasas, 2014)', wms: ATLAS, layers: 'Atlasas_Tema-3_27_6', attr: 'Lietuvos nacionalinis atlasas, I tomas (2014), tema „Klimatas“ – NŽT, geoportal.lt', opacity: 0.85, clip: 'lt',
+        leg: '<p class="ld-txt">Nuskenuotas atlaso žemėlapis – rajonų pavadinimai užrašyti pačiame paveiksle.</p>',
+        about: 'Lietuvos nacionalinio atlaso klimatinis rajonavimas. Tai nuskenuotas smulkaus mastelio žemėlapis.' }
+    ] },
     { panel: '#netPanel', id: 'ovMel', title: 'Melioracija', items: [
       { id: 'meln', t: 'Melioruota žemė ir statiniai', d: 'melioruoti plotai, būklė, tvenkiniai, hidrotechniniai statiniai (M 1:10 000)', arc: R + 'nzt_mel_dr10lt', minz: 9, maxz: 11,
         attr: 'Mel_DR10LT – melioracinės būklės ir užmirkimo duomenys, NŽT', about: 'Melioruoti žemės plotai, blogos būklės ir iš apskaitos išimti plotai, tvenkiniai ir hidrotechniniai statiniai. Statant melioruotoje žemėje reikia melioracijos techninių sąlygų (kreiptis į savivaldybę).' },
@@ -242,6 +243,7 @@
       let h = '';
       try {
         if (it.lks) h = `<p class="ld-txt">Iš toli – mėlyni rėmeliai rodo, kur planų yra; priartinus (nuo ~13 mastelio) rodomas pats planas.</p>`;
+        else if (it.klim) h = await klimLegend(it);
         else if (it.leg) h = it.leg;
         else if (it.wms) h = (it.legLayers || it.layers).split(',').map(l => `<img loading="lazy" alt="" src="${it.wms}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&FORMAT=image/png&LAYER=${encodeURIComponent(l)}&STYLE=&TRANSPARENT=true&LAYERTITLE=FALSE&ITEMFONTSIZE=18&ITEMFONTCOLOR=%23ECEBE8&SYMBOLWIDTH=13&SYMBOLHEIGHT=8&BOXSPACE=1&SYMBOLSPACE=1.3&LAYERSPACE=1&ICONLABELSPACE=2.6&DPI=96" onload="this.style.width=(this.naturalWidth/2)+'px'">`).join('') + (it.leg2 || '');
         else if (it.arc) {
@@ -411,11 +413,46 @@
       else turLoad();
     }
 
+    // ---- klimatas (data/klimatas/) ----
+    let KIX = null; const klimIndex = () => KIX || (KIX = fetch('data/klimatas/index.json?v=' + (window.APP_V || '')).then(r => r.json()));
+    let KGRID = null; const klimGrid = () => KGRID || (KGRID = fetch('data/klimatas/tinklelis.json?v=' + (window.APP_V || '')).then(r => r.json()));
+    const klimFmt = (v, d) => Number(v).toLocaleString('lt-LT', { minimumFractionDigits: d, maximumFractionDigits: d });
+    async function klimAdd(it, id) {
+      const [ix, j] = await Promise.all([klimIndex(), fetch('data/klimatas/' + it.klim + '.json?v=' + (window.APP_V || '')).then(r => r.json())]);
+      const m = ix.vars[it.klim]; if (map.getLayer(id)) return;
+      map.addSource(id, { type: 'geojson', data: j, attribution: it.attr });
+      map.addLayer({ id, type: 'fill', source: id, filter: ['has', 'b'], paint: { 'fill-color': ['match', ['get', 'b'], ...m.colors.flatMap((c, i) => [i, c]), '#888'], 'fill-opacity': it.opacity ?? 0.72, 'fill-antialias': false } }, before());
+      map.addLayer({ id: id + '-vl', type: 'line', source: id, filter: ['has', 'l'], paint: { 'line-color': 'rgba(255,255,255,0.6)', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.4, 12, 1.1] } }, before());
+      map.addLayer({ id: id + '-vt', type: 'symbol', source: id, filter: ['has', 'l'], minzoom: 6.5,
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 280, 'text-field': ['number-format', ['get', 'l'], { locale: 'lt-LT', 'min-fraction-digits': m.dec, 'max-fraction-digits': m.dec }],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 7, 10, 12, 12.5], 'text-font': ['Noto Sans Medium'], 'text-keep-upright': true },
+        paint: { 'text-color': '#fff', 'text-halo-color': 'rgba(20,24,30,.85)', 'text-halo-width': 1.4 } });
+      if (!on.has(it.id)) for (const l of [id, id + '-vl', id + '-vt']) map.setLayoutProperty(l, 'visibility', 'none');
+    }
+    async function klimLegend(it) {
+      const m = (await klimIndex()).vars[it.klim], n = m.colors.length, L = m.levels, f = v => klimFmt(v, m.dec);
+      const bar = m.colors.map(c => `<i style="flex:1;background:${c}"></i>`).join('');
+      const k = Math.ceil(n / 5), ticks = L.map((v, i) => i % k === 0 || (i === n && n % k >= k / 2) ? `<span style="left:${i / n * 100}%">${f(v)}</span>` : '').join('');
+      return `<div class="klim-bar">${bar}</div><div class="klim-ticks">${ticks}</div><p class="ld-txt">${esc(m.u)} · Lietuvoje nuo ${klimFmt(m.min, m.dec)} iki ${klimFmt(m.max, m.dec)}. Linijos – kas ${f(L[1] - L[0])} ${esc(m.u)}. Paspausk žemėlapyje – vietos reikšmė.</p>`;
+    }
+    async function klimValue(key, ll) {
+      const g = await klimGrid(), a = g.v[key]; if (!a) return null;
+      const fx = (ll.lng - g.lon0) / g.dlon, fy = (ll.lat - g.lat0) / g.dlat, x0 = Math.floor(fx), y0 = Math.floor(fy);
+      let s = 0, w = 0;
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= g.nx || y >= g.ny) continue;
+        const v = a[y * g.nx + x]; if (v == null) continue;
+        const k = (1 - Math.abs(fx - x)) * (1 - Math.abs(fy - y)); s += v * k; w += k;
+      }
+      return w > 0.05 ? s / w : null;
+    }
+
     function addLayer(it) {
       const id = 'ov-' + it.id;
       if (it.mel) { ensureSav().then(syncMel); return; }
       if (it.live) { liveOn(it, true); return; }
-      if (map.getLayer(id)) { map.setLayoutProperty(id, 'visibility', 'visible'); if (it.pm) map.setLayoutProperty(id + '-l', 'visibility', 'visible'); if (it.pts) map.setLayoutProperty(id + '-l', 'visibility', 'visible'); if (it.gj) { for (const l of ['-vl', '-l', '-vt']) map.setLayoutProperty(id + l, 'visibility', 'visible'); map.setLayoutProperty(id + '-f', 'visibility', tarpFill ? 'visible' : 'none'); } if (it.untiled) { const v = untiledView(it); map.getSource(id).updateImage({ url: v.url, coordinates: v.coords }); if (map.getLayer(id + '-v')) { map.setLayoutProperty(id + '-v', 'visibility', 'visible'); const v2 = untiledView(it, it.edgesLayers, 'edges'); map.getSource(id + '-v').updateImage({ url: v2.url, coordinates: v2.coords }); } } return; }
+      if (map.getLayer(id)) { map.setLayoutProperty(id, 'visibility', 'visible'); if (it.klim) for (const l of ['-vl', '-vt']) map.setLayoutProperty(id + l, 'visibility', 'visible'); if (it.pm) map.setLayoutProperty(id + '-l', 'visibility', 'visible'); if (it.pts) map.setLayoutProperty(id + '-l', 'visibility', 'visible'); if (it.gj) { for (const l of ['-vl', '-l', '-vt']) map.setLayoutProperty(id + l, 'visibility', 'visible'); map.setLayoutProperty(id + '-f', 'visibility', tarpFill ? 'visible' : 'none'); } if (it.untiled) { const v = untiledView(it); map.getSource(id).updateImage({ url: v.url, coordinates: v.coords }); if (map.getLayer(id + '-v')) { map.setLayoutProperty(id + '-v', 'visibility', 'visible'); const v2 = untiledView(it, it.edgesLayers, 'edges'); map.getSource(id + '-v').updateImage({ url: v2.url, coordinates: v2.coords }); } } return; }
+      if (it.klim) { klimAdd(it, id); return; }
       if (it.pts) {
         // kultūros taškai – vienas bendras vektorinis šaltinis; simbolių dydis tolygiai didėja artinant (nemažėja kaip WMS paveiksle)
         if (!map.getSource('ov-cult')) { map.addSource('ov-cult', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }); fetch('data/istorija/kultura.json').then(r => r.json()).then(j => { CULT = j.features; map.getSource('ov-cult').setData(j); }).catch(() => {}); }
@@ -531,8 +568,13 @@
           if (f) { const p = f.properties; showCard(`<p class="eyebrow">${esc(T_KIND[p.k]?.[0] || 'Turizmo objektas')}</p><h3>${esc(p.n || T_KIND[p.k]?.[0] || '')}</h3>${rows({ 'Aprašymas': p.d, 'Valdytojas': p.op, 'Ilgis': p.len, 'Svetainė': p.w })}<p class="src">${esc(ITEMS.get('tur').attr)}</p>`); }
         }
         if (on.has('aq')) { const slot = 'aqSlot' + Date.now(); showCard(`<div id="${slot}"><p class="load">Ieškoma oro kokybės…</p></div>`); aqCard(e.lngLat).then(h => { const el = document.getElementById(slot); if (el) el.innerHTML = h; }); }
+        const kl = [...on].map(k => ITEMS.get(k)).find(it => it?.klim);
+        if (kl) {
+          const [v, ix] = await Promise.all([klimValue(kl.klim, e.lngLat), klimIndex()]); const m = ix.vars[kl.klim];
+          if (v != null) showCard(`<p class="eyebrow">Klimatas (1970–2000 m. vidurkis)</p><h3>${esc(m.t)}</h3><p class="klim-val"><b>${klimFmt(v, m.dec + (m.dec < 2 ? 1 : 0))}</b> ${esc(m.u)}</p><p class="hint">Lietuvoje nuo ${klimFmt(m.min, m.dec)} iki ${klimFmt(m.max, m.dec)} ${esc(m.u)}. Apytikslė reikšmė iš ~1 km tinklelio.</p><p class="src">Šaltinis: ${esc(kl.attr)}</p>`);
+        }
         const act = [...on].map(k => ITEMS.get(k)).filter(it => !it.mel && !it.live && !(it.group.id === 'ovClimate' || it.group.id === 'ovOld'));
-        if (!act.length) return on.has('aq') || on.has('tur');
+        if (!act.length) return on.has('aq') || on.has('tur') || !!kl;
         // medžioklės plotai – vektoriniai: iš karto
         const pmHits = act.filter(it => it.pm).flatMap(it => map.getLayer('ov-' + it.id + '-f') ? map.queryRenderedFeatures(e.point, { layers: ['ov-' + it.id + '-f'] }).slice(0, 1).map(f => ({ it, p: f.properties })) : []);
         for (const h of pmHits) showCard(`<p class="eyebrow">${esc(h.it.t)}</p><h3>${esc(h.p.name || 'Medžioklės plotų vienetas')}</h3>${rows({ 'Naudotojas': h.p.company_name, 'Naudotojo kodas': h.p.company_code })}<p class="src">${esc(h.it.attr)}</p>`);
