@@ -233,7 +233,7 @@ async function init() {
   try {
     regroupGeo();
     menuOrder('#geoPanel', ['Žemės danga ir naudojimas', 'Saugomos teritorijos', 'Dirvožemiai', 'Geologija', 'Požeminis vanduo', 'Naudingosios iškasenos',
-      'Triukšmas ir oro tarša', 'Upės, ežerai ir pakrantės', 'Miškai ir medžioklė', 'Poilsis', 'Klimatas'],
+      'Triukšmas ir oro tarša', 'Klimatas', 'Upės, ežerai ir pakrantės', 'Miškai ir medžioklė', 'Poilsis'],
       { title: 'Žemės gelmės', items: ['Geologija', 'Požeminis vanduo', 'Naudingosios iškasenos'] });
     menuOrder('#netPanel', ['Melioracija', 'Smulkesni tinklai']);
     menuOrder('#histDrop', ['Seni žemėlapiai ir nuotraukos', 'Istoriniai administraciniai vienetai']);
