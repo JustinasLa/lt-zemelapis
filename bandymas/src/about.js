@@ -6,6 +6,10 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-27', 'Herbai kraunami iš mūsų serverio – greitai, patikimai ir be balto fono. Ištaisyta klaida, dėl kurios herbas kartais neatsirasdavo.'],
+    ['2026-12-27', 'Amžiaus piramidėje kompiuteriu galima nuspausti ir tempti per kelias eilutes – rodoma visos pasirinktos amžiaus grupės dalis (pvz. 20–64 m.).'],
+    ['2026-12-27', 'Miškų kadastre legendoje galima pasirinkti kvartalus, sklypus ar abu. Miškų grupės perpieštos: nebeuždengia visų miškų šviesiu lapu – spalvomis rodomi tik saugomi miškai, ūkiniai – tik riba.'],
+    ['2026-12-27', 'Meniu: ilgi sluoksnių pavadinimai lūžta šalia varnelės, nebelieka tuščių plotų.'],
     ['2026-12-27', 'Gamtos meniu paprastesnis: oro kokybė dabar – skiltyje „Triukšmas ir oro tarša“, kempingai, takai ir maudyklos – naujame poskyryje „Poilsis“, potvynių grėsmė – prie „Upės, ežerai ir pakrantės“.'],
     ['2026-12-27', 'Plyni kirtimai iš palydovų matomi ir iš toli: spalva pagal kirtimo laikotarpį, ryškūs kraštai. Savivaldybių herbai rodomi be balto fono.'],
     ['2026-12-27', 'Amžiaus piramidėse parašytos visos amžiaus grupės, o užvedus pelę (telefone – paspaudus) ant eilutės rodoma grupė ir vyrų bei moterų dalis.'],
