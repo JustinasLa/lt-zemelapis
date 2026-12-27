@@ -141,7 +141,7 @@
         on.delete(l);
         for (const id of layerIds(l)) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
       }
-      if (grp) grp.querySelector('.geo-n').textContent = grp.querySelectorAll('input:checked, .tem-chip.on').length || '';
+      if (grp) { const n = grp.querySelectorAll('input:checked, .tem-chip.on').length; grp.querySelector('.geo-n').textContent = n ? `(${n})` : ''; }
       legend(l, show);
     }
     const layerIds = l => l.type === 'fill' ? [lid(l) + '-f', lid(l) + '-l'] : l.heat ? [lid(l) + '-h', lid(l) + '-c'] : [lid(l) + '-c'];
