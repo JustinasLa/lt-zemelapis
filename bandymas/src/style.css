@@ -950,3 +950,8 @@ details.src-more[open]>summary{margin-bottom:4px}
 .ov-more[open] ~ .ov-short,.ov-more[open]{display:block}
 .ov-links{font-size:12.5px;margin:6px 0}
 .road-in-about{margin-top:14px;padding-top:10px;border-top:1px solid var(--line,#3a3936)}
+/* amžiaus piramidės paaiškinimas */
+.pyr-hit { cursor: default; }
+.pyr-hit.on { fill: rgba(255,255,255,.12); }
+.pyr-tip { position: fixed; z-index: 9999; pointer-events: none; background: rgba(20,24,30,.95); color: #fff; font: 12px/1.35 system-ui, sans-serif; padding: 6px 9px; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.35); white-space: nowrap; }
+.pyr-tip b { display: block; margin-bottom: 2px; }

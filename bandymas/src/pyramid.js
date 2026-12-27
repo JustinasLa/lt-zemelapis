@@ -31,9 +31,9 @@ window.AgePyramid = (() => {
     s += `<text x="${mid - lab / 2 - 4}" y="10" text-anchor="end" fill="#4a7fc1" font-weight="600">Vyrai ${nf(sum(r.m) / T * 100, 1)} %</text><text x="${mid + lab / 2 + 4}" y="10" fill="#d0604f" font-weight="600">Moterys ${nf(sum(r.f) / T * 100, 1)} %</text>`;
     for (let i = 0; i < n; i++) {
       const yy = y(i), h = rowH - 2;
-      s += `<rect x="${mid - lab / 2 - sc(m[i])}" y="${yy}" width="${sc(m[i])}" height="${h}" fill="#4a7fc1" opacity=".85"><title>${D.g[i]} m. vyrai: ${nf(r.m[i])} (${nf(m[i], 1)} %)</title></rect>`;
-      s += `<rect x="${mid + lab / 2}" y="${yy}" width="${sc(f[i])}" height="${h}" fill="#d0604f" opacity=".85"><title>${D.g[i]} m. moterys: ${nf(r.f[i])} (${nf(f[i], 1)} %)</title></rect>`;
-      if (i % 2 === 0 || rowH >= 12) s += `<text x="${mid}" y="${yy + h - 1}" text-anchor="middle" fill="currentColor" opacity=".75">${D.g[i]}</text>`;
+      s += `<rect x="${mid - lab / 2 - sc(m[i])}" y="${yy}" width="${sc(m[i])}" height="${h}" fill="#4a7fc1" opacity=".85"></rect>`;
+      s += `<rect x="${mid + lab / 2}" y="${yy}" width="${sc(f[i])}" height="${h}" fill="#d0604f" opacity=".85"></rect>`;
+      s += `<text x="${mid}" y="${yy + h - 1}" text-anchor="middle" fill="currentColor" opacity=".75" font-size="${rowH < 11 ? 7.5 : 8.5}">${D.g[i]}</text>`;
     }
     // kontūras – tikri laipteliai: kiekvienos amžiaus grupės riba eina horizontaliai tarp eilučių
     const path = (a, side) => {
@@ -46,6 +46,11 @@ window.AgePyramid = (() => {
     const lines = o.lines !== false;
     if (lines) s += `<path d="${path(m0, -1)}" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".85"/><path d="${path(f0, 1)}" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".85"/>`;
     if (lines && cmp) s += `<path d="${path(lm, -1)}" fill="none" stroke="#f2b705" stroke-width="1.3" stroke-dasharray="3 2"/><path d="${path(lf, 1)}" fill="none" stroke="#f2b705" stroke-width="1.3" stroke-dasharray="3 2"/>`;
+    // nematomos visos eilutės juostos – užvedus pelę ar paspaudus rodomas paaiškinimas (žr. žemiau)
+    for (let i = 0; i < n; i++) {
+      const tip = `${D.g[i]} m.|Vyrai: ${nf(m[i], 1)} % (${nf(r.m[i])})|Moterys: ${nf(f[i], 1)} % (${nf(r.f[i])})|Iš viso: ${nf(m[i] + f[i], 1)} %` + (lines ? `|Prieš 10 m.: ${nf(m0[i] + f0[i], 1)} %` : '') + (cmp ? `|Visa Lietuva: ${nf(lm[i] + lf[i], 1)} %` : '');
+      s += `<rect class="pyr-hit" x="0" y="${y(i) - 1}" width="${W}" height="${rowH}" fill="transparent" data-tip="${tip}"/>`;
+    }
     // legenda su ženklais
     if (lines) s += `<g font-size="9" fill="currentColor"><line x1="${mid - 110}" y1="${H - 6}" x2="${mid - 92}" y2="${H - 6}" stroke="currentColor" stroke-width="1.3"/><text x="${mid - 88}" y="${H - 3}" opacity=".8">${D.y0} m.</text>` +
       (cmp ? `<line x1="${mid - 20}" y1="${H - 6}" x2="${mid - 2}" y2="${H - 6}" stroke="#f2b705" stroke-width="1.3" stroke-dasharray="3 2"/><text x="${mid + 2}" y="${H - 3}" opacity=".8">visa Lietuva</text>` : '') + `</g>`;
@@ -53,5 +58,21 @@ window.AgePyramid = (() => {
     s += '</svg>';
     return s;
   }
+  // paaiškinimo langelis prie pelės (kompiuteryje) arba po pirštu (telefone)
+  let tipEl = null, hl = null;
+  const showTip = (t, x, yy) => {
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'pyr-tip'; document.body.appendChild(tipEl); }
+    const [h, ...rows] = t.dataset.tip.split('|');
+    tipEl.innerHTML = `<b>${h}</b>` + rows.map(r => `<div>${r}</div>`).join('');
+    tipEl.hidden = false;
+    const w = tipEl.offsetWidth, ht = tipEl.offsetHeight;
+    tipEl.style.left = Math.max(4, Math.min(innerWidth - w - 4, x + 14)) + 'px';
+    tipEl.style.top = Math.max(4, Math.min(innerHeight - ht - 4, yy - ht - 10)) + 'px';
+    if (hl !== t) { hl?.classList.remove('on'); hl = t; t.classList.add('on'); }
+  };
+  const hideTip = () => { if (tipEl) tipEl.hidden = true; hl?.classList.remove('on'); hl = null; };
+  document.addEventListener('pointermove', e => { const t = e.target.closest?.('.pyr-hit'); t ? showTip(t, e.clientX, e.clientY) : hl && hideTip(); }, { passive: true });
+  document.addEventListener('pointerdown', e => { const t = e.target.closest?.('.pyr-hit'); t ? showTip(t, e.clientX, e.clientY) : hideTip(); }, { passive: true });
+  document.addEventListener('scroll', hideTip, { passive: true, capture: true });
   return { load, has, svg, stats, src: () => D?.src || '' };
 })();
