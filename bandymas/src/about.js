@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-27', 'Telefone sluoksnių paaiškinimai meniu užima visą eilutės plotį – nebelieka tuščios dešinės pusės.'],
     ['2026-12-27', 'Gamtos meniu: „Klimatas“ pakeltas aukščiau – iškart po „Triukšmas ir oro tarša“, virš upių ir ežerų.'],
     ['2026-12-27', 'Klimato skiltyje pašalintas ir paskutinis nuskenuotas atlaso lapas (klimatinis rajonavimas) – liko tik nauji vektoriniai žemėlapiai.'],
     ['2026-12-27', 'Nauji klimato žemėlapiai: temperatūra (metų, sausio, liepos), krituliai, saulės spinduliuotė, vėjas, aktyviųjų temperatūrų suma ir vegetacijos trukmė. Vektoriniai – ryškūs bet kokiu masteliu, su izolinijomis; paspaudus rodoma vietos reikšmė. Duomenys – WorldClim 2.1 (1970–2000 m.). Nuskenuoti atlaso lapai pakeisti.'],

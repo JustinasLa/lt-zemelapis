@@ -967,3 +967,5 @@ details.src-more[open]>summary{margin-bottom:4px}
 .klim-ticks{position:relative;height:16px;font-size:11px;color:var(--muted);margin:0 8px 4px}
 .klim-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .klim-val{font-size:20px;margin:4px 0}
+/* telefone sluoksnių paaiškinimai – visu eilutės pločiu (bendra .row small taisyklė riboja iki 46 %) */
+:is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel, .osm-box) .row small{max-width:none}
