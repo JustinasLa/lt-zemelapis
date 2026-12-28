@@ -368,7 +368,7 @@
           const bb = `${la(y + 1)},${lo(x)},${la(y)},${lo(x + 1)}`;
           const q = `[out:json][timeout:25];(nwr["tourism"~"^(camp_site|caravan_site|picnic_site|viewpoint|alpine_hut|wilderness_hut)$"](${bb});nwr["amenity"="shelter"]["shelter_type"!="public_transport"](${bb});nwr["man_made"="tower"]["tower:type"="observation"](${bb});way["highway"~"^(path|footway|track)$"]["name"~"[Pp]ažintinis|[Tt]akas"](${bb});relation["route"="hiking"](${bb}););out center tags geom;`;
           try {
-            const j = await (await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q) })).json();
+            const j = await window.ltOverpass(q, 30000);
             turCache.set(x + '/' + y, j.elements || []);
           } catch { turCache.set(x + '/' + y, []); }
         }
