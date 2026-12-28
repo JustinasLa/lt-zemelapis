@@ -179,10 +179,18 @@ def calibrate(c):
 for c in cams: c['R0'] = c['R']
 
 walls = json.load(open(os.path.join(S3D, 'sienos.json')))
+# pavyzdžiui – tik sienos nurodytame apskritime (FAS_CENTER="x,y,r" LKS94); FAS_TILES – kiekvienos sienos nuotrauka su kauke (analizei)
+_fc = os.environ.get('FAS_CENTER'); TILES = os.environ.get('FAS_TILES')
+if _fc:
+    fx, fy, fr = map(float, _fc.split(','))
+    for wl in walls:
+        if np.hypot((wl['a'][0] + wl['b'][0]) / 2 - fx, (wl['a'][1] + wl['b'][1]) / 2 - fy) > fr: wl['skip'] = 1
+if TILES: os.makedirs(TILES, exist_ok=True)
 print('sienų', len(walls))
 tiles = []   # (siena, tekstūra uint8 h×w×3, padengta dalis)
 used = {}
 for wi, wl in enumerate(walls):
+    if wl.get('skip'): continue
     A, B, nrm = np.array(wl['a']), np.array(wl['b']), np.array(wl['n'])
     L = float(np.hypot(*(B - A))); Hh = wl['zt'] - wl['z0']
     if Hh < 2: continue
@@ -220,6 +228,8 @@ for wi, wl in enumerate(walls):
     cov = float((best > 0).mean())
     if cov < 0.15: continue
     T = tex.reshape(nh, nw, 3); M = (best > 0).reshape(nh, nw)
+    if TILES:
+        cv2.imwrite(os.path.join(TILES, f'{wi}.png'), np.dstack([np.clip(T, 0, 255).astype(np.uint8), (M * 255).astype(np.uint8)]))
     # neužpildytos vietos – sienos vidutinė spalva (tikra), su švelniu perėjimu
     mean = np.median(T[M], axis=0)
     T[~M] = mean
@@ -244,7 +254,8 @@ for wi, T, cov, rgb in tiles:
     cur[y:y + h, x:x + w] = T
     wl = walls[wi]
     quads.append({'a': [wl['a'][0] - CX, wl['a'][1] - CY], 'b': [wl['b'][0] - CX, wl['b'][1] - CY], 'n': wl['n'], 'z0': wl['z0'], 'zt': wl['zt'],
-                  'p': len(pages), 'uv': [x / PAGE, 1 - (y + h) / PAGE, (x + w) / PAGE, 1 - y / PAGE], 'c': rgb, 'cov': round(cov, 2)})
+                  'p': len(pages), 'uv': [x / PAGE, 1 - (y + h) / PAGE, (x + w) / PAGE, 1 - y / PAGE], 'c': rgb, 'cov': round(cov, 2),
+                  'zp': (lambda z: [z[int(round(i))] for i in np.linspace(0, len(z) - 1, min(len(z), 16))])(wl.get('zp') or [wl['zt'], wl['zt']])})
     x += w + 2; rowh = max(rowh, h)
 flush()
 for i, pg in enumerate(pages):

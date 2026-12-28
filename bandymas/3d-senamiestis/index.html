@@ -25,12 +25,12 @@
 <div id="load">Kraunamas Kauno senamiestis… <span id="pct"></span></div>
 <div id="top">
   <a class="chip" href="../">← Žemėlapis</a>
-  <div class="chip" id="title"><b>Kauno senamiestis 3D</b><small>Bandymas · stogai, bokštai, reljefas ir medžiai iš LiDAR; tikri fasadai iš Mapillary nuotraukų, kitur – pagal paskirtį ir aukštį</small></div>
+  <div class="chip" id="title"><b>Kauno senamiestis 3D</b><small>Bandymas · stogai, bokštai, reljefas ir medžiai iš LiDAR; prie Rotušės aikštės fasadų spalvos ir langai – pagal nuotraukas (pavyzdys)</small></div>
 </div>
 <div id="ctl" class="chip">
   <label>Saulė <input id="sun" type="range" min="6" max="20" step="0.25" value="15.5"></label>
   <label><input id="trees" type="checkbox" checked> Medžiai</label>
-  <label><input id="facades" type="checkbox" checked> Tikri fasadai</label>
+  <label><input id="facades" type="checkbox" checked> Fasadai pagal nuotraukas</label>
 </div>
 <div id="help" class="chip">Pelė: kairiuoju mygtuku stumti, dešiniuoju (arba du kartus spustelėjus ir laikant) – sukti ir kreipti, ratukas ar dvigubas spustelėjimas – artinti ten, kur rodo pelė. Telefone: vienu pirštu stumti, dviem – sukti ir artinti.</div>
 <div id="attr">Lidar_DR_LT ir ORT10LT © Nacionalinė žemės tarnyba (CC BY 4.0) · pastatų kontūrai ir paskirtis – GRPK, Registrų centras (CC BY 4.0) · fasadai be nuotraukų – apibendrinti · three.js</div>
@@ -279,27 +279,62 @@ const SPIRE = ['#5d8a76', '#4b5560', '#9a4c35', '#6f7a83'].map(c => new THREE.Co
   }
 }
 
-// ---- tikri fasadai iš Mapillary nuotraukų (scripts/fasadai.py): keturkampiai šiek tiek prieš sieną ----
-try {
-  const fj = await fetch(D + 'fasadai.json').then(r => r.ok ? r.json() : null);
-  if (fj && fj.quads.length) {
-    for (let pg = 0; pg < fj.pages; pg++) {
-      const tex = await new Promise(res => loader.load(D + `fasadai-${pg}.jpg`, res));
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      const qs = fj.quads.filter(q => q.p === pg), n = qs.length;
-      const pos = new Float32Array(n * 18), uv = new Float32Array(n * 12);
-      qs.forEach((q, i) => {
-        const o = 0.12, ax = q.a[0] + q.n[0] * o, az = -(q.a[1] + q.n[1] * o), bx = q.b[0] + q.n[0] * o, bz = -(q.b[1] + q.n[1] * o);
-        const [u0, v0, u1, v1] = q.uv, y0 = q.z0 - 0.5, y1 = q.zt;
-        const V = [[ax, y0, az, u0, v0], [bx, y0, bz, u1, v0], [bx, y1, bz, u1, v1], [ax, y0, az, u0, v0], [bx, y1, bz, u1, v1], [ax, y1, az, u0, v1]];
-        V.forEach((v, k) => { pos.set(v.slice(0, 3), i * 18 + k * 3); uv.set(v.slice(3), i * 12 + k * 2); });
-      });
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      m.receiveShadow = true; scene.add(m); window.__fasadai = m;
+// ---- fasadai pagal Mapillary nuotraukas (scripts/fasadu-parametrai.py): iš nuotraukų paimta tik spalva, plytos/tinkas,
+// langų skaičius, forma ir dydis, vitrinos, karnizas, puošybos lygis – fasadas piešiamas švariai ----
+function paintFacade(f) {
+  const bayW = 96, flH = 112, cols = Math.max(1, Math.min(24, f.cols)), fl = Math.max(1, Math.min(10, f.floors));
+  const c = document.createElement('canvas'); c.width = cols * bayW; c.height = fl * flH; const x = c.getContext('2d');
+  const [r, g, b] = f.rgb, base = `rgb(${r},${g},${b})`, light = `rgb(${Math.min(255, r + 28)},${Math.min(255, g + 28)},${Math.min(255, b + 26)})`, dark = `rgba(0,0,0,.16)`;
+  x.fillStyle = base; x.fillRect(0, 0, c.width, c.height);
+  if (f.brick) { for (let y = 0; y < c.height; y += 8) for (let k = -1; k < c.width / 24 + 1; k++) { x.fillStyle = `rgba(0,0,0,${0.05 + Math.random() * 0.08})`; x.fillRect(k * 24 + ((y / 8) % 2) * 12, y, 22, 6); } }
+  else { const n = x.getImageData(0, 0, c.width, c.height); for (let i = 0; i < n.data.length; i += 4) { const v = (Math.random() - .5) * 8; n.data[i] += v; n.data[i + 1] += v; n.data[i + 2] += v; } x.putImageData(n, 0, 0); }
+  // rustika pirmame aukšte ir piliastrai tarp langų (puošnesniems)
+  if (f.decor >= 2 && !f.brick) { x.fillStyle = 'rgba(0,0,0,.07)'; for (let y = c.height - flH; y < c.height; y += 14) x.fillRect(0, y, c.width, 2);
+    for (let k = 0; k <= cols; k++) { x.fillStyle = light; x.fillRect(k * bayW - 5, 0, 10, c.height - flH); x.fillStyle = dark; x.fillRect(k * bayW + 5, 0, 2, c.height - flH); } }
+  // tarpaukštinės juostos
+  if (f.decor >= 1) for (let k = 1; k < fl; k++) { const y = c.height - k * flH; x.fillStyle = light; x.fillRect(0, y - 6, c.width, 7); x.fillStyle = dark; x.fillRect(0, y + 1, c.width, 2); }
+  // langai
+  const ww = Math.round(bayW * f.ww), wh = Math.round(flH * f.wh);
+  for (let k = 0; k < fl; k++) {
+    const y0 = c.height - (k + 1) * flH;
+    for (let j = 0; j < cols; j++) {
+      const cx = j * bayW + bayW / 2;
+      if (k === 0 && f.shop) {           // vitrina / durys
+        const sw = Math.round(bayW * 0.74), sh = Math.round(flH * 0.72), sx = cx - sw / 2, sy = y0 + flH - sh - 4;
+        x.fillStyle = light; x.fillRect(sx - 4, sy - 6, sw + 8, sh + 6); x.fillStyle = '#2a333d'; x.fillRect(sx, sy, sw, sh);
+        x.fillStyle = 'rgba(160,190,215,.28)'; x.fillRect(sx, sy, sw, sh * 0.45); x.fillStyle = light; x.fillRect(cx - 2, sy, 4, sh); continue;
+      }
+      const wx = cx - ww / 2, wy = y0 + Math.round(flH * 0.2);
+      if (f.decor >= 1) { x.fillStyle = light; x.fillRect(wx - 6, wy - 6, ww + 12, wh + 12); }                // apvadas
+      if (f.decor >= 2) { x.fillStyle = light; x.beginPath(); x.moveTo(wx - 10, wy - 10); x.lineTo(cx, wy - 24); x.lineTo(wx + ww + 10, wy - 10); x.fill(); x.fillStyle = dark; x.fillRect(wx - 10, wy - 10, ww + 20, 2); }
+      x.fillStyle = '#26303b';
+      if (f.arch) { x.beginPath(); x.moveTo(wx, wy + wh); x.lineTo(wx, wy + ww / 2); x.arc(cx, wy + ww / 2, ww / 2, Math.PI, 0); x.lineTo(wx + ww, wy + wh); x.fill(); }
+      else x.fillRect(wx, wy, ww, wh);
+      const gl = x.createLinearGradient(wx, wy, wx + ww, wy + wh); gl.addColorStop(0, 'rgba(175,200,225,.35)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gl; x.fillRect(wx, wy, ww, wh);
+      x.fillStyle = 'rgba(235,232,225,.9)'; x.fillRect(cx - 2, wy + (f.arch ? ww / 2 : 0), 4, wh - (f.arch ? ww / 2 : 0)); x.fillRect(wx, wy + wh * 0.34, ww, 3);
+      x.fillStyle = light; x.fillRect(wx - 8, wy + wh + 2, ww + 16, 6);                                      // palangė
     }
-    document.getElementById('attr').insertAdjacentHTML('beforeend', ` · fasadų nuotraukos – Mapillary (CC BY-SA 4.0): ${fj.authors.length} autoriai`);
   }
+  if (f.cornice) { x.fillStyle = light; x.fillRect(0, 0, c.width, 14); x.fillStyle = dark; x.fillRect(0, 14, c.width, 4); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+}
+const facadeGroup = new THREE.Group(); scene.add(facadeGroup);
+try {
+  const fj = await fetch(D + 'fasadai-param.json').then(r => r.ok ? r.json() : null);
+  for (const q of fj?.walls || []) {
+    const o = 0.1, zp = q.zp, m = zp.length, zt = Math.max(...zp), span = zt - q.z0, P_ = [], UV_ = [];
+    const pt = f => [q.a[0] + (q.b[0] - q.a[0]) * f + q.n[0] * o, -(q.a[1] + (q.b[1] - q.a[1]) * f + q.n[1] * o)];
+    for (let i = 0; i < m - 1; i++) {
+      const f0 = i / (m - 1), f1 = (i + 1) / (m - 1), [x0, z0] = pt(f0), [x1, z1] = pt(f1), t0 = zp[i], t1 = zp[i + 1], y0 = q.z0;
+      const vv = t => (t - q.z0) / span;
+      P_.push(x0, y0, z0, x1, y0, z1, x1, t1, z1, x0, y0, z0, x1, t1, z1, x0, t0, z0);
+      UV_.push(f0, 0, f1, 0, f1, vv(t1), f0, 0, f1, vv(t1), f0, vv(t0));
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P_), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(UV_), 2)); g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: paintFacade(q), roughness: 0.88, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    mesh.receiveShadow = true; facadeGroup.add(mesh);
+  }
+  if (fj?.walls?.length) document.getElementById('attr').insertAdjacentHTML('beforeend', ' · fasadų spalvos ir langai pagal Mapillary nuotraukas (CC BY-SA 4.0)');
 } catch (e) { console.warn('fasadai', e); }
 
 // ---- medžiai (LiDAR viršūnės: aukštis, lajos spindulys) ----
@@ -323,7 +358,7 @@ const treeGroup = new THREE.Group(); scene.add(treeGroup);
   for (const m of [crowns, trunks]) { m.castShadow = true; m.receiveShadow = true; treeGroup.add(m); }
 }
 document.getElementById('trees').onchange = e => { treeGroup.visible = e.target.checked; };
-document.getElementById('facades').onchange = e => { if (window.__fasadai) window.__fasadai.visible = e.target.checked; };
+document.getElementById('facades').onchange = e => { facadeGroup.visible = e.target.checked; };
 
 { const a = makeSampler(tb, meta.terrain), b = makeSampler(ab, meta.around); heightAt = (x, z) => a(x, z) ?? b(x, z) ?? meta.water; }
 // ribos: taikinys visada ant žemės, kamera bent 4 m virš jos, neišeina už aplinkos ribų
