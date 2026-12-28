@@ -8,6 +8,9 @@ on:
       max:
         description: 'Daugiausia nuotraukų'
         default: '1500'
+      veiksmas:
+        description: 'siusti – atsisiųsti ir laikinai įkelti į R2 (tmp/mapillary/); trinti – ištrinti laikiną kopiją'
+        default: 'siusti'
 permissions:
   contents: read
 jobs:
@@ -16,11 +19,20 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/mapillary-atsisiusti.py out "${{ inputs.bbox }}" "${{ inputs.max }}"
+      - if: ${{ inputs.veiksmas == 'siusti' }}
+        run: python3 scripts/mapillary-atsisiusti.py out "${{ inputs.bbox }}" "${{ inputs.max }}"
         env:
           MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mapillary
-          path: out
-          retention-days: 3
+      - run: pip install -q awscli
+      - name: Laikina kopija R2 (apdorojimui darbo aplinkoje), arba jos trynimas
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          if [ "${{ inputs.veiksmas }}" = "trinti" ]; then
+            aws s3 rm --recursive --only-show-errors s3://lt-zemelapis/tmp/mapillary/ --endpoint-url "${{ secrets.R2_ENDPOINT }}"
+          else
+            cd out && ls img > img/index.txt
+            aws s3 cp --recursive --only-show-errors . s3://lt-zemelapis/tmp/mapillary/ --endpoint-url "${{ secrets.R2_ENDPOINT }}"
+          fi
