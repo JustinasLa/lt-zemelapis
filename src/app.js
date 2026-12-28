@@ -775,7 +775,39 @@ function pointRows(lngLat) {
   const [E, N] = toLKS94(lngLat.lng, lngLat.lat);
   let h = '';
   if (map.getTerrain()) { const el = map.queryTerrainElevation(lngLat); if (el != null) h = row('Aukštis ≈', fmt(el / (map.getTerrain().exaggeration || 1), 0) + ' m'); }
-  return row('WGS84', `${lngLat.lat.toFixed(5)}, ${lngLat.lng.toFixed(5)}`) + row('LKS94 (E, N)', `${fmt(E, 1)}; ${fmt(N, 1)}`) + h;
+  return row('WGS84', `${lngLat.lat.toFixed(5)}, ${lngLat.lng.toFixed(5)}`) + row('LKS94 (E, N)', `${fmt(E, 1)}; ${fmt(N, 1)}`) + h + ortDateRow(lngLat);
+}
+// Lietuvos ortofoto (ORT10LT) nuotraukos data šioje vietoje – NŽT „aerofotografavimo datų“ sluoksniai (identify)
+let ortSeq = 0;
+function ortDateRow(ll) {
+  if (ll.lng < 20.9 || ll.lng > 26.9 || ll.lat < 53.85 || ll.lat > 56.47) return '';
+  const k = 'od' + (++ortSeq);
+  const q = new URLSearchParams({ geometry: JSON.stringify({ x: ll.lng, y: ll.lat }), geometryType: 'esriGeometryPoint', sr: '4326',
+    layers: 'all:1,2,3,4,5', tolerance: '0', mapExtent: `${ll.lng - 0.01},${ll.lat - 0.01},${ll.lng + 0.01},${ll.lat + 0.01}`, imageDisplay: '100,100,96', returnGeometry: 'false', f: 'json' });
+  const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000);
+  fetch('https://www.geoportal.lt/arcgis/rest/services/NZT/ORT10LT_2024_2026/MapServer/identify?' + q, { signal: ctl.signal })
+    .then(r => r.ok ? r.json() : null).then(j => {
+      const M = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+      const parse = v => { v = String(v || ''); let m;
+        if ((m = v.match(/(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/))) return [+m[1], +m[2], +m[3]];
+        if ((m = v.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/))) return [+m[3], +m[2], +m[1]];
+        if ((m = v.match(/^(\d{2})([A-Z]{3})(\d{2})$/)) && M[m[2]]) return [2000 + +m[1], M[m[2]], +m[3]];
+        if (/^\d{12,13}$/.test(v)) { const d = new Date(+v); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]; }
+        return null; };
+      let best = null;
+      for (const r of j?.results || []) {
+        const a = r.attributes || {}; let d = null;
+        for (const key of ['Data', 'Date', 'data', 'DATE', 'data_orig']) if (!d && a[key] && a[key] !== 'Null') d = parse(a[key]);
+        if (!d) continue;
+        const n = d[0] * 10000 + d[1] * 100 + d[2];
+        if (!best || n > best.n) best = { n, d, sat: /palydov/i.test(r.layerName || '') };
+      }
+      const el = document.getElementById(k); if (!el) return;
+      if (!best) { el.closest('.kv')?.remove(); return; }
+      const [y, mo, da] = best.d, p2 = x => String(x).padStart(2, '0');
+      el.textContent = `${y}-${p2(mo)}-${p2(da)}` + (best.sat ? ' (palydovinis vaizdas)' : ' (aerofotografuota)');
+    }).catch(() => document.getElementById(k)?.closest('.kv')?.remove());
+  return row('Ortofoto nuotrauka', `<span id="${k}">…</span>`);
 }
 
 let cardFeature = null, osmRoads = null, lidar = null, szns = null, aplinka = null, overlays = null;
