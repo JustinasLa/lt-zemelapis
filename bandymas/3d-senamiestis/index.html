@@ -31,7 +31,7 @@
   <label>Saulė <input id="sun" type="range" min="6" max="20" step="0.25" value="15.5"></label>
   <label><input id="trees" type="checkbox" checked> Medžiai</label>
 </div>
-<div id="help" class="chip">Pelė: kairiuoju mygtuku stumti (pagriebti žemę), dešiniuoju – sukti ir kreipti, ratukas – artinti ten, kur rodo pelė. Telefone: vienu pirštu stumti, dviem – sukti ir artinti.</div>
+<div id="help" class="chip">Pelė: kairiuoju mygtuku stumti, dešiniuoju (arba du kartus spustelėjus ir laikant) – sukti ir kreipti, ratukas ar dvigubas spustelėjimas – artinti ten, kur rodo pelė. Telefone: vienu pirštu stumti, dviem – sukti ir artinti.</div>
 <div id="attr">Lidar_DR_LT ir ORT10LT © Nacionalinė žemės tarnyba (CC BY 4.0) · pastatų kontūrai – GRPK, Registrų centras (CC BY 4.0) · three.js</div>
 
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
@@ -66,6 +66,31 @@ controls.rotateSpeed = 0.6; controls.panSpeed = 1;
 controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+// kaip pagrindiniame žemėlapyje: du kartus spustelėjus ir antrą kartą laikant – tempiant sukama ir kreipiama;
+// paprastas dvigubas spustelėjimas – priartina į tą vietą
+{
+  let last = null;
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target !== renderer.domElement) return;
+    const now = performance.now();
+    if (last && now - last.t < 350 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 8) {
+      controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; last = { dbl: true, x: e.clientX, y: e.clientY }; return;
+    }
+    last = { t: now, x: e.clientX, y: e.clientY };
+  }, true);
+  addEventListener('pointerup', e => {
+    if (!last?.dbl) return;
+    controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+    if (Math.hypot(e.clientX - last.x, e.clientY - last.y) < 4) {   // nepajudinta – priartinti
+      const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
+      const hit = ray.intersectObjects(scene.children, true).find(h => h.object.isMesh && !h.object.isSky);
+      if (hit) { const p = hit.point, c = camera.position, t = controls.target;
+        const k = 0.5; c.lerp(p, k); t.lerp(p, k); }
+    }
+    last = null;
+  }, true);
+}
 
 // dangus ir saulė
 const sky = new Sky(); sky.scale.setScalar(15000); scene.add(sky);
