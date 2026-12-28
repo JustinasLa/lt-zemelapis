@@ -6,7 +6,7 @@ reljefas – DTM, medžiai – LiDAR augmenijos viršūnės (aukštis, lajos spi
 Išvestis: <katalogas>/{reljefas.bin, pastatai.bin, medziai.bin, ortofoto.jpg, meta.json} – vietinės koordinatės metrais
 (x į rytus, y aukštyn, z į pietus; pradžia – ploto centras, aukštis nuo jūros lygio).
 Naudojimas: python3 scripts/senamiestis3d.py <išvesties katalogas> [RC pastatų taškai (bu:BU.Building_point) GeoJSON, LKS94]"""
-import json, os, sys, glob, urllib.request
+import json, math, os, sys, glob, urllib.request
 import numpy as np, rasterio
 from rasterio.merge import merge
 from rasterio.transform import rowcol
@@ -88,8 +88,9 @@ def add(pts, attrs, tris):
     P.append(pts); C.append(attrs); I.append(tris + nv); nv += len(pts)
 
 
+RGB = [150, 90, 70]
 def attrs(n, seed, part, u, h, style, fh):
-    return np.stack([np.full(n, seed), np.full(n, part), u, h, np.full(n, style), np.full(n, fh)], 1).astype('float32')
+    return np.stack([np.full(n, seed), np.full(n, part), u, h, np.full(n, style), np.full(n, fh), np.full(n, RGB[0]), np.full(n, RGB[1]), np.full(n, RGB[2])], 1).astype('float32')
 
 
 def walls(rc, zb, zt, seed, style, fh, z0):
@@ -114,6 +115,46 @@ def floors(hgt, style):
 
 
 from rasterio.features import rasterize
+# švarūs stogai: forma iš LiDAR stogo tipo (lidar.py: r – 0 plokščias, 1 vienšlaitis, 2 dvišlaitis, 3 keturšlaitis, 4 sudėtingas),
+# nuolydžio (rs) ir kraigo krypties (rk); aukštis = karnizas + atstumas iki kraštų × nuolydis, ne daugiau nei kraigas
+def seg_dist(pts, a, b):
+    d = b - a; t = np.clip(((pts - a) @ d) / max(1e-9, d @ d), 0, 1)
+    return np.hypot(*(pts - (a + np.outer(t, d))).T)
+
+
+def roof_z(pts, poly, kind, slope, ridge, eave, top):
+    if kind == 0 or top - eave < 0.6: return np.full(len(pts), top if kind == 0 else eave + max(0.3, top - eave))
+    ex = np.array(poly.exterior.coords)
+    edges = list(zip(ex[:-1], ex[1:]))
+    if kind == 2 and ridge is not None:
+        rv = np.array([math.sin(math.radians(ridge)), math.cos(math.radians(ridge))])
+        sel = [(a, b) for a, b in edges if np.hypot(*(b - a)) > 0.5 and abs(np.dot((b - a) / np.hypot(*(b - a)), rv)) > 0.8]
+        if sel: edges = sel
+    edges += [(np.array(r.coords)[i], np.array(r.coords)[i + 1]) for r in poly.interiors for i in range(len(r.coords) - 1)]
+    dist = np.min([seg_dist(pts, a, b) for a, b in edges], axis=0)
+    t = math.tan(math.radians(float(np.clip(slope or 35, 12, 55))))
+    return eave + np.minimum(dist * t, top - eave)
+
+
+ORT = None
+def ortho_rgb(poly):
+    global ORT
+    if ORT is None:
+        import cv2
+        ORT = cv2.imread(os.path.join(OUT, 'ortofoto.jpg'))[:, :, ::-1]
+    oh, ow = ORT.shape[:2]
+    inner = poly.buffer(-1.0)
+    if inner.is_empty: inner = poly
+    mx, my, Mx, My = inner.bounds
+    xs, ys = np.meshgrid(np.arange(mx, Mx, 0.6), np.arange(my, My, 0.6))
+    pts = [(x, y) for x, y in zip(xs.ravel(), ys.ravel()) if inner.contains(Point(x, y))][:4000]
+    if not pts: return [150, 90, 70]
+    P_ = np.array(pts); c = ((P_[:, 0] - X0) / (X1 - X0) * ow).astype(int).clip(0, ow - 1); r = ((Y1 - P_[:, 1]) / (Y1 - Y0) * oh).astype(int).clip(0, oh - 1)
+    px = ORT[r, c].astype(float); lum = px.mean(1)
+    px = px[(lum > np.percentile(lum, 25)) & (lum < np.percentile(lum, 95))] if len(px) > 20 else px   # be šešėlių ir blizgesio
+    return [int(v) for v in np.median(px, axis=0)]
+
+
 for lid, f in feats.items():
     g = shape(f['geometry']).buffer(0)
     if not g.intersects(box) or g.area < 12: continue
@@ -179,17 +220,16 @@ for lid, f in feats.items():
             rest = zi[~tmask][len(bpts):] if (~tmask).sum() > len(bpts) else zin
             cap = float(np.percentile(rest, 99)) + 0.3 if len(rest) else top
             zi = np.minimum(zi, cap); top = cap
-        # sienų viršus – išilgai kiekvienos sienos atskirai: LiDAR paviršius 0,8 m į vidų, išlygintas išilgai (frontonai įgauna formą)
-        bz = sample(DSMs, q[:, 0], q[:, 1]); k0 = 0
-        for ring in rings:
-            n_ = len(ring.segmentize(1.0).coords) - 1
-            seg = bz[k0:k0 + n_]
-            if n_ >= 5: seg = ndimage.median_filter(seg, 5, mode='wrap')
-            bz[k0:k0 + n_] = seg; k0 += n_
-        bz = np.clip(bz, max(eave - 1.0, z0 + 2.5), top + 0.3)
-        zi = np.clip(zi, z0 + 2.5, top + 0.5)
-        zi[len(bpts):] = np.maximum(zi[len(bpts):], max(eave - 1.0, z0 + 2.5))
-        zi[:len(bpts)] = bz
+        # švarus stogas pagal LiDAR stogo tipą
+        kind = pi.get('r'); kind = 3 if kind is None else (3 if kind in (1, 4) else kind)
+        if towers: kind = 3 if kind != 0 else 0
+        eave_c = max(z0 + 2.5, z0 + pi['he']) if pi.get('he') and kind != 0 else eave
+        top_c = min(top, z0 + pi['h']) if pi.get('h') else top
+        if kind == 0: top_c = max(eave_c, float(np.percentile(zin, 60)) if len(zin) else top_c)
+        zi = roof_z(allp, poly, kind, pi.get('rs'), pi.get('rk'), eave_c, top_c)
+        bz = zi[:len(bpts)].copy()
+        eave = eave_c
+        rgb = ortho_rgb(poly); RGB[:] = rgb
         if len(allp) < 3: continue
         try:
             dl = Delaunay(allp)
@@ -217,9 +257,7 @@ for lid, f in feats.items():
             # sienos viršaus profilis (kas ~1 m), tas pats metodas kaip sienoms
             m_ = max(2, int(np.ceil(ln)) + 1); fr = np.linspace(0, 1, m_)
             ep = a_ + np.outer(fr, d) - nrm * 0.8
-            zp = sample(DSMs, ep[:, 0], ep[:, 1])
-            if m_ >= 5: zp = ndimage.median_filter(zp, 5, mode='nearest')
-            zp = np.clip(zp, max(eave - 1.0, z0 + 2.5), top + 0.3)
+            zp = roof_z(a_ + np.outer(fr, d), poly, kind, pi.get('rs'), pi.get('rk'), eave_c, top_c)
             WALLS.append({'a': [round(float(a_[0]), 2), round(float(a_[1]), 2)], 'b': [round(float(b_[0]), 2), round(float(b_[1]), 2)],
                           'n': [round(float(nrm[0]), 4), round(float(nrm[1]), 4)], 'z0': round(z0, 2), 'zt': round(float(zp.max()), 2),
                           'zp': [round(float(v), 2) for v in zp], 'st': style})
@@ -239,7 +277,7 @@ for lid, f in feats.items():
 Pa = np.vstack(P); Ca = np.vstack(C); Ia = np.vstack(I).astype('uint32')
 # suspausta: padėtis Int16 (x, z – 5 cm, y – 2 cm); Uint8: atsitiktinis sk., dalis, stilius, aukšto aukštis (×20); Int16: sienos u, aukštis
 qp = np.stack([np.round(Pa[:, 0] * 20), np.round(Pa[:, 1] * 50), np.round(Pa[:, 2] * 20)], 1).astype('int16')
-q8 = np.stack([np.round(Ca[:, 0] * 255), Ca[:, 1], Ca[:, 4], np.clip(np.round(Ca[:, 5] * 20), 0, 255)], 1).astype('uint8')
+q8 = np.stack([np.round(Ca[:, 0] * 255), Ca[:, 1], Ca[:, 4], np.clip(np.round(Ca[:, 5] * 20), 0, 255), Ca[:, 6], Ca[:, 7], Ca[:, 8], np.zeros(len(Ca))], 1).astype('uint8')
 q16 = np.stack([np.clip(np.round(Ca[:, 2] * 20), -32767, 32767), np.clip(np.round(Ca[:, 3] * 50), -32767, 32767)], 1).astype('int16')
 pad = lambda b: b + b'\0' * (-len(b) % 4)
 with open(os.path.join(OUT, 'pastatai.bin'), 'wb') as f:

@@ -237,11 +237,13 @@ const SPIRE = ['#5d8a76', '#4b5560', '#9a4c35', '#6f7a83'].map(c => new THREE.Co
   const nv = meta.buildings.v, ni = meta.buildings.i;
   // formatas (scripts/senamiestis3d.py): Int16 padėtis; Uint8 atsitiktinis sk., dalis, stilius, aukšto aukštis×20; Int16 u×20, aukštis×50; Uint32 indeksai
   const al = b => b + (-b % 4 + 4) % 4;
-  const o1 = al(nv * 6), o2 = o1 + al(nv * 4), o3 = o2 + al(nv * 4);
-  const qp = new Int16Array(bb, 0, nv * 3), q8 = new Uint8Array(bb, o1, nv * 4), q16 = new Int16Array(bb, o2, nv * 2), I = new Uint32Array(bb, o3, ni);
+  const o1 = al(nv * 6), o2 = o1 + al(nv * 8), o3 = o2 + al(nv * 4);
+  const qp = new Int16Array(bb, 0, nv * 3), q8 = new Uint8Array(bb, o1, nv * 8), q16 = new Int16Array(bb, o2, nv * 2), I = new Uint32Array(bb, o3, ni);
   const P = new Float32Array(nv * 3);
   for (let v = 0; v < nv * 3; v += 3) { P[v] = qp[v] / 20; P[v + 1] = qp[v + 1] / 50; P[v + 2] = qp[v + 2] / 20; }
-  const seed = v => q8[v * 4] / 256, part = v => q8[v * 4 + 1], sty = v => q8[v * 4 + 2], fh = v => q8[v * 4 + 3] / 20, U = v => q16[v * 2] / 20, Hh = v => q16[v * 2 + 1] / 50;
+  const seed = v => q8[v * 8] / 256, part = v => q8[v * 8 + 1], sty = v => q8[v * 8 + 2], fh = v => q8[v * 8 + 3] / 20,
+    // ortofoto stogai rausvi – atspalvis pastumiamas į terakotą (mažiau mėlynos, šiek tiek daugiau žalios)
+    roofCol = v => { const r = q8[v * 8 + 4], g = q8[v * 8 + 5], b = q8[v * 8 + 6], warm = r > b + 10; return new THREE.Color(r / 255, Math.min(255, g * (warm ? 1.08 : 1)) / 255, b * (warm ? 0.72 : 0.95) / 255).convertSRGBToLinear(); }, U = v => q16[v * 2] / 20, Hh = v => q16[v * 2 + 1] / 50;
   const groups = { roof: [], steep: [], spire: [], wall: { 0: [], 1: [], 2: [], 3: [], 4: [] } };
   for (let k = 0; k < ni; k += 3) {
     const v0 = I[k];
@@ -267,7 +269,12 @@ const SPIRE = ['#5d8a76', '#4b5560', '#9a4c35', '#6f7a83'].map(c => new THREE.Co
   };
   const WHITE = new THREE.Color(1, 1, 1);
   const orthoUV = v => [(P[v * 3] + CX - X0) / (X1 - X0), (-P[v * 3 + 2] + CY - Y0) / (Y1 - Y0)];
-  make(groups.roof, new THREE.MeshStandardMaterial({ map: ortho, roughness: 0.75, vertexColors: true, side: THREE.DoubleSide }), orthoUV, () => WHITE);
+  // stogai: vienoda kiekvieno namo spalva (ortofoto mediana) + lengva čerpių faktūra
+  const tileTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 128, 128);
+    for (let r = 0; r < 8; r++) for (let k = -1; k < 9; k++) { x.fillStyle = `rgba(0,0,0,${0.05 + Math.random() * 0.06})`; x.fillRect(k * 16 + (r % 2) * 8, r * 16 + 12, 15, 4); x.fillStyle = `rgba(255,255,255,${Math.random() * 0.06})`; x.fillRect(k * 16 + (r % 2) * 8 + 1, r * 16, 13, 10); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  make(groups.roof, new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.8, vertexColors: true, side: THREE.DoubleSide }), v => [P[v * 3] / 3, P[v * 3 + 2] / 3], roofCol);
   make(groups.steep, new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true, side: THREE.DoubleSide }), () => [0, 0], colorOf);
   make(groups.spire, new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.25, vertexColors: true, side: THREE.DoubleSide }), () => [0, 0], v => SPIRE[Math.floor(seed(v) * 4) % 4]);
   for (const st in groups.wall) {

@@ -91,6 +91,8 @@ if res:
     dq = np.array([r.pop('_deco', 0) for r in res])
 for r in res:
     # spalva: nuotraukos dažnai pavėsyje – ryškumas pakeliamas iki tipiško fasado, atspalvis ir sodrumas išlaikomi
+    # pavėsyje nufotografuoti fasadai melsvi (dangaus šviesa) – mėlyna nekeliama virš raudonos ir žalios vidurkio
+    rr, gg, bb_ = r['rgb']; bb_ = min(bb_, (rr + gg) / 2); r['rgb'] = [rr, gg, int(bb_)]
     hh, ll, sat = colorsys.rgb_to_hls(*[v / 255 for v in r['rgb']])
     ll = float(np.clip(max(ll, 0.62 if not r['brick'] else 0.42), 0, 0.88)); sat = float(np.clip(sat * 1.15, 0, 0.55))
     r['rgb'] = [int(v * 255) for v in colorsys.hls_to_rgb(hh, ll, sat)]
