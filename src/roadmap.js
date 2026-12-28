@@ -10,7 +10,7 @@ window.ROADMAP = [
     ['Kadastro vietovių pavadinimai', 'iš RC klasifikatoriaus'],
     ['NT sandorių kainų tendencijos', 'pagal vietoves']] },
   { name: 'Gamta ir aplinka', menu: 'Gamta', items: [
-    
+    ['Legendoje – atskiros varnelės sluoksnio dalims', 'pvz. parkai, rezervatai, draustiniai; Natura 2000 buveinės ir paukščių teritorijos; gamtos paveldo objektai'],
     ['Maudyklų vandens tyrimų rezultatai', ''], ['Leidimai kirsti mišką (biržės)', 'kai Valstybinė miškų tarnyba juos atvers'],
     ['AAA stočių matavimai realiuoju laiku', 'kai AAA atvers duomenis']] },
   { name: 'Tinklai ir transportas', menu: 'Tinklai', items: [
