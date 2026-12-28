@@ -3,7 +3,6 @@
 // ir laikomas atmintyje (ir sessionStorage), todėl judant po žemėlapį serveris neapkraunamas.
 // Duomenys © OpenStreetMap bendraautoriai, ODbL.
 (function () {
-  const API = 'https://overpass-api.de/api/interpreter';
   const MINZOOM = 11, DX = 0.2, DY = 0.1, MAX_CELLS = 16;
   const GROUPS = [
     { id: 'power', label: 'Pastotės ir elektrinės', hint: 'transformatorių pastotės, vėjo jėgainės, saulės ir kitos elektrinės' },
@@ -87,10 +86,8 @@
       try { data = JSON.parse(sessionStorage.getItem('osm:' + k) || 'null'); } catch {}
       if (!data) {
         const s = (j * DY).toFixed(2), w = (i * DX).toFixed(2), n = ((j + 1) * DY).toFixed(2), e = ((i + 1) * DX).toFixed(2);
-        const r = await fetch(API, { method: 'POST', body: 'data=' + encodeURIComponent(Q(`${s},${w},${n},${e}`)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-        if (r.status === 429 || r.status === 504) throw new Error('OpenStreetMap serveris užimtas – pabandykite po minutės');
-        if (!r.ok) throw new Error('OpenStreetMap atsakė ' + r.status);
-        data = await r.json();
+        try { data = await window.ltOverpass(Q(`${s},${w},${n},${e}`)); }   // su atsarginiais serveriais (config.js)
+        catch { throw new Error('OpenStreetMap serveriai užimti ar neveikia – pabandykite po minutės'); }
         try { sessionStorage.setItem('osm:' + k, JSON.stringify(data)); } catch {}
       }
       for (const el of data.elements || []) { const f = toFeature(el); if (f) feats.set(f.id, f); }

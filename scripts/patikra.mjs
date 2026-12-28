@@ -62,7 +62,8 @@ add('Mūsų duomenys', 'Sklypai (duomenys.lt-zemelapis.lt)', DATA + 'sklypai/met
 add('Mūsų duomenys', 'Pastatai (duomenys.lt-zemelapis.lt)', DATA + 'pastatai/meta.json', 'json');
 add('Gyvi duomenys', 'Oro kokybė (Open-Meteo)', 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=54.69&longitude=25.28&current=european_aqi', 'json');
 add('Gyvi duomenys', 'Orai (Open-Meteo)', 'https://api.open-meteo.com/v1/forecast?latitude=54.69&longitude=25.28&current=temperature_2m', 'json');
-add('Gyvi duomenys', 'OpenStreetMap Overpass', 'https://overpass-api.de/api/status', 'reach');
+add('Gyvi duomenys', 'OpenStreetMap Overpass (pagrindinis)', 'https://overpass-api.de/api/status', 'reach', { optional: 1 });
+add('Gyvi duomenys', 'OpenStreetMap Overpass (atsarginis)', 'https://overpass.kumi.systems/api/status', 'reach', { optional: 1 });
 
 // --- 3. Tikrinimas ------------------------------------------------------------------------------
 const UA = { 'User-Agent': 'lt-zemelapis.lt sluoksniu patikra (lt.zemelapis@gmail.com)', Referer: 'https://lt-zemelapis.lt/' };
@@ -99,7 +100,9 @@ async function run(c) {
 const queue = [...checks];
 await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await run(queue.shift()); }));
 
-const bad = checks.filter(c => !c.ok);
+// atsarginiai šaltiniai: klaida tik tada, kai neveikia visi tos pačios paskirties
+const optBad = checks.filter(c => c.optional && !c.ok), optAll = checks.filter(c => c.optional);
+const bad = checks.filter(c => !c.ok && !c.optional).concat(optBad.length === optAll.length ? optBad : []);
 const when = new Date().toLocaleString('lt-LT', { timeZone: 'Europe/Vilnius' });
 const md = [`# Sluoksnių patikra – ${when}`, '',
   bad.length ? `**Neveikia ${bad.length} iš ${checks.length}.**` : `Visi ${checks.length} šaltiniai veikia.`, ''];

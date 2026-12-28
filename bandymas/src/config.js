@@ -54,3 +54,21 @@ window.CONFIG = {
   // Statistikos duomenų aplankas (žr. scripts/stat-update.py). Pagrindinių rodiklių kategorijos – src/stat-presets.js.
   statBase: 'data/stat/'
 };
+
+// OpenStreetMap Overpass su atsarginiais serveriais: jei pagrindinis (overpass-api.de) neveikia, užklausa siunčiama kitam.
+// Grąžina JSON su elements arba meta klaidą, jei nepavyko nė vienas.
+window.ltOverpass = async function (q, timeoutMs = 45000) {
+  const URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  let last;
+  for (const u of URLS) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const r = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
+      if (!r.ok) throw new Error('Overpass ' + r.status);
+      const j = await r.json(); if (!Array.isArray(j.elements)) throw new Error('blogas atsakymas');
+      return j;
+    } catch (e) { last = e; } finally { clearTimeout(t); }
+  }
+  throw last || new Error('Overpass nepasiekiamas');
+};
