@@ -24,7 +24,7 @@ window.ROADMAP = [
     ['Pavojingiausi kelių ruožai ir ankstesnių metų eismo įvykiai', ''], ['Vidutinio greičio matavimo ruožai', ''],
     ['Nusikalstamumas', 'pagal seniūnijas'], ['„Ar gera čia gyventi“ indeksas', 'mokyklos, transportas, triukšmas, oras, paslaugos']] },
   { name: 'Statistika ir ekonomika', menu: 'Statistika', items: [
-    ['Įmonės pagal adresą', 'Registrų centras'], ['Atlyginimai įmonėse', 'Sodros atviri duomenys'], ['ES investicijų projektai', ''],
+    ['3D stulpeliai statistikai', 'pakreipus žemėlapį – savivaldybės, seniūnijos ir gyventojų gardelė iškyla pagal reikšmę'], ['Įmonės pagal adresą', 'Registrų centras'], ['Atlyginimai įmonėse', 'Sodros atviri duomenys'], ['ES investicijų projektai', ''],
     ['Viešieji pirkimai', 'pagal savivaldybes'], ['Gyventojų projekcijos ir migracija', ''], ['Palyginimas su Latvija ir Estija', '']] },
   { name: 'Valdžia ir rinkimai', menu: 'Valdžia', items: [
     ['Seimo rinkimai 2008 ir 2012 m.', 'VRK archyve – tik pagal tuometes apygardas'], ['Merai ir tarybos iki 2011 m.', ''], ['Apygardų ribų pokyčiai', '']] },
