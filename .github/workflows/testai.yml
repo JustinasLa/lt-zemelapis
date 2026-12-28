@@ -1,0 +1,48 @@
+name: Svetainės testai
+on:
+  schedule:
+    - cron: '47 4 * * *'      # kasdien ~6:47–7:47 Lietuvos laiku (po sluoksnių patikros)
+  push:
+    branches: [main]
+    paths: ['src/**', 'bandymas/src/**', 'index.html', 'bandymas/index.html', 'bandymas/3d-senamiestis/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: testai
+  cancel-in-progress: true
+jobs:
+  testai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Playwright
+        run: npm i --no-save playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - name: Vietinis serveris
+        run: (node scripts/serve.mjs > serve.log 2>&1 &) && sleep 2 && curl -sf -o /dev/null http://localhost:8080/
+      - name: Testai (vieša ir bandomoji versijos)
+        id: t
+        run: |
+          set +e
+          node scripts/testai.mjs http://localhost:8080/ --md viesa.md; a=$?
+          node scripts/testai.mjs http://localhost:8080/bandymas/ --md bandymas.md; b=$?
+          { cat viesa.md; echo; echo '---'; echo; cat bandymas.md; } > ataskaita.md
+          cat ataskaita.md >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$((a + b))" >> "$GITHUB_OUTPUT"
+      - name: Pranešti per GitHub užduotį
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T="Svetainės testai rado klaidų"
+          N=$(gh issue list --state open --search "\"$T\" in:title" --json number -q '.[0].number')
+          if [ "${{ steps.t.outputs.code }}" != "0" ]; then
+            { cat ataskaita.md; echo; echo "Žurnalas: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > body.md
+            if [ -n "$N" ]; then gh issue comment "$N" -F body.md; else gh issue create -t "$T" -F body.md; fi
+            exit 1
+          elif [ -n "$N" ]; then
+            gh issue comment "$N" -b "Visi testai vėl praeina – uždaroma automatiškai."; gh issue close "$N"
+          fi
