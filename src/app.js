@@ -126,7 +126,7 @@ map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 })();
 
 // telefone šaltinių juosta suskleista (atsidaro paspaudus ⓘ), kad neuždengtų žemėlapio apačios
-{ let userOpen = false; const fold = () => { if (innerWidth <= 600 && !userOpen) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); };
+{ let userOpen = false; const fold = () => { if ((innerWidth <= 600 || innerHeight <= 500 || matchMedia("(pointer:coarse)").matches) && !userOpen) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); };
   map.once('idle', fold); map.on('sourcedata', e => { if (e.isSourceLoaded) fold(); });
   document.addEventListener('click', e => { if (e.target.closest('.maplibregl-ctrl-attrib-button')) userOpen = !document.querySelector('.maplibregl-ctrl-attrib')?.classList.contains('maplibregl-compact-show'); }, true); }
 map.on('load', () => init().catch(e => { $('#coords').textContent = 'Klaida: ' + e.message; console.error(e); }));
