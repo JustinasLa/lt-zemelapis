@@ -29,6 +29,7 @@ window.ROADMAP = [
   { name: 'Valdžia ir rinkimai', menu: 'Valdžia', items: [
     ['Seimo rinkimai 2008 ir 2012 m.', 'VRK archyve – tik pagal tuometes apygardas'], ['Merai ir tarybos iki 2011 m.', ''], ['Apygardų ribų pokyčiai', '']] },
   { name: 'Istorija', menu: 'Istorija', items: [
+    ['Aukštos raiškos senieji topografiniai žemėlapiai ir jų palyginimas', 'bibliotekų serveriai dažnai neveikia – laikyti patiems, jei leidžia licencija'],
     ['Tikslesnės istorinės sienos', ''], ['Bajorų dvarai ir didikų valdos', 'dvarai taškais, didžiųjų giminių valdos'],
     ['Tremties keliai', ''], ['Išnykę kaimai', ''], ['Seni žemėlapiai sluoksniu', '1930-ųjų WIG (1944 m. aerofotos, istoriniai planai ir sovietinis topografinis jau yra)'],
     ['Istorinės savivaldybių ribos', '1990–2000 m.']] },

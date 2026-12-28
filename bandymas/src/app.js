@@ -1109,6 +1109,7 @@ function parcelCard(f, lngLat) {
       <button data-act="dxf" title="AutoCAD, Civil 3D – LKS94 koordinatės">DXF</button>
       <button data-act="obj" title="Blender, žaidimų varikliai – reljefas ir pastatai">OBJ</button>
     </div></div></div>${pkgs ? pkgs.buttons('parcel', 'data-act-pkg') : ''}<p class="prog" id="prog"></p>
+    <p class="hint">Ribos ir paskirtis – kaip įregistruota Nekilnojamojo turto kadastre. Seniau matuotų sklypų ribos su ortofoto gali nesutapti keliais metrais. Kaimo sodybos dažnai teisėtai stovi žemės ūkio paskirties žemėje (ūkininko sodybos naudojimo būdas) – čia rodoma tik pagrindinė paskirtis, ne naudojimo būdas.</p>
     <p class="src">Šaltinis: Registrų centras, atviri duomenys (CC BY 4.0).${fresh('sklypai')}</p>`);
   return parcelFeature(f);
 }
