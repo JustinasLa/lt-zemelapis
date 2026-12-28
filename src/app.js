@@ -83,17 +83,45 @@ map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
     const dx = e.clientX - st.x, dy = e.clientY - st.y;
     if (!st.moved && Math.hypot(dx, dy) < 4) return;
     if (!st.moved) { st.moved = true; cv.classList.add('orbiting'); }
-    map.jumpTo({ bearing: st.b - dx * 0.35, pitch: Math.max(0, Math.min(map.getMaxPitch(), st.p - dy * 0.3)) });
-    for (let i = 0; i < 3; i++) {  // tas pats žemės taškas lieka po pele
-      const q = map.project(st.ll); if (!isFinite(q.x) || Math.hypot(q.x - st.pt[0], q.y - st.pt[1]) < 0.5) break;
-      const c = map.project(map.getCenter());
-      map.setCenter(map.unproject([c.x + q.x - st.pt[0], c.y + q.y - st.pt[1]]));
+    // kryptis kaip Google Earth: tempiant į dešinę žemė sukasi kartu su pele (anksčiau buvo atvirkščiai)
+    const c0 = map.getCenter();
+    map.jumpTo({ bearing: st.b + dx * 0.35, pitch: Math.max(0, Math.min(map.getMaxPitch(), st.p - dy * 0.3)) });
+    // tas pats žemės taškas lieka po pele – bet tik nedideliais žingsniais: stipriai pakreipus (taškas prie horizonto)
+    // perskaičiavimas gali „numesti“ centrą kilometrus, todėl tada sukama tiesiog aplink centrą
+    const W = cv.clientWidth, H = cv.clientHeight;
+    for (let i = 0; i < 3; i++) {
+      const q = map.project(st.ll); if (!isFinite(q.x) || !isFinite(q.y)) break;
+      const ex = q.x - st.pt[0], ey = q.y - st.pt[1]; if (Math.hypot(ex, ey) < 0.5) break;
+      if (Math.abs(ex) > W * 0.5 || Math.abs(ey) > H * 0.5 || q.y < H * 0.15) break;
+      const c = map.project(map.getCenter()), nc = map.unproject([c.x + ex, c.y + ey]);
+      if (!isFinite(nc.lng) || nc.distanceTo(c0) > 3000) break;
+      map.setCenter(nc);
     }
   });
   window.addEventListener('mouseup', () => {
     if (!st) return;
     const s0 = st; st = null; map.dragPan.enable(); cv.classList.remove('orbiting');
     if (!s0.moved) map.easeTo({ zoom: map.getZoom() + 1, around: s0.ll, duration: 300 });
+  });
+})();
+
+// 3D reljefe kamera niekada nenusileidžia po žeme: priartinus ar pakreipus į kalvą kamera pakeliama (mažinamas mastelis),
+// kitaip MapLibre perskaičiuoja centrą ir vaizdas „teleportuojasi“
+(function terrainGuard() {
+  let fixing = false;
+  map.on('move', () => {
+    if (fixing || !map.getTerrain()) return;
+    const tr = map.transform; if (!tr.getCameraAltitude || !tr.getCameraLngLat) return;
+    let alt, ground;
+    try { alt = tr.getCameraAltitude(); ground = map.queryTerrainElevation(tr.getCameraLngLat()); } catch { return; }
+    if (ground == null || !isFinite(alt) || alt > ground + 12) return;
+    fixing = true;
+    try {
+      for (let i = 0; i < 25 && alt <= ground + 12; i++) {
+        map.jumpTo(map.getPitch() > 55 && i % 2 ? { pitch: map.getPitch() - 2 } : { zoom: map.getZoom() - 0.08 });
+        alt = tr.getCameraAltitude(); ground = map.queryTerrainElevation(tr.getCameraLngLat()) ?? ground;
+      }
+    } finally { fixing = false; }
   });
 })();
 
