@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-28', 'Istorija: naujai nubraižytos baltų genčių ribos (XI–XII a.) – lygios, pagal lietuviškų istorijos atlasų schemą, su mišriai gyvenamais plotais (šviesiau) ir genčių žemių pavadinimais (Deltuva, Upytė, Nalšia, Karšuva, Semba, Sūduva ir kt.). Kaimyninių valstybių sienos istoriniame režime neberodomos.'],
     ['2026-12-28', 'Ištaisyta: priartinus neberodė žemės ūkio naudmenų, kraštovaizdžio elementų, durpžemių, dirvožemių ir erozijos sluoksnių, taip pat teritorijų planų sprendinių.'],
     ['2026-12-28', 'Kempingai, poilsiavietės ir OSM tinklų papildymai veikia ir tada, kai pagrindinis OpenStreetMap (Overpass) serveris neveikia – naudojami atsarginiai.'],
     ['2026-12-28', '3D valdymas kaip Google Earth: sukant (du kartus spustelėjus ir laikant arba dešiniuoju mygtuku) žemė sukasi kartu su pele, abu būdai – ta pačia kryptimi. 3D reljefe kamera nebenusileidžia po žeme, todėl artinant prie kalvų vaizdas nebešokinėja.'],
