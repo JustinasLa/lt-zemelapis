@@ -31,13 +31,13 @@
   <label>Saulė <input id="sun" type="range" min="6" max="20" step="0.25" value="15.5"></label>
   <label><input id="trees" type="checkbox" checked> Medžiai</label>
 </div>
-<div id="help" class="chip">Pelė: kairys mygtukas – sukti, dešinys – stumti, ratukas – artinti. Telefone: vienu pirštu stumti, dviem – sukti ir artinti.</div>
+<div id="help" class="chip">Pelė: kairiuoju mygtuku stumti (pagriebti žemę), dešiniuoju – sukti ir kreipti, ratukas – artinti ten, kur rodo pelė. Telefone: vienu pirštu stumti, dviem – sukti ir artinti.</div>
 <div id="attr">Lidar_DR_LT ir ORT10LT © Nacionalinė žemės tarnyba (CC BY 4.0) · pastatų kontūrai – GRPK, Registrų centras (CC BY 4.0) · three.js</div>
 
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
-import { OrbitControls } from './lib/OrbitControls.js';
+import { MapControls } from './lib/MapControls.js';
 import { Sky } from './lib/Sky.js';
 
 const D = 'duomenys/';
@@ -55,13 +55,17 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 20000);
 camera.position.set(-520, 150, 330);
-const controls = new OrbitControls(camera, renderer.domElement);
+// valdymas kaip Google Earth: kairiuoju pelės mygtuku „pagriebi“ žemę ir stumi, dešiniuoju (ar Ctrl + kairiuoju) – suki ir kreipi,
+// ratukas artina ten, kur rodo pelė; telefone – vienu pirštu stumti, dviem sukti ir artinti
+const controls = new MapControls(camera, renderer.domElement);
 controls.target.set(-60, 28, -60);
-controls.enableDamping = true; controls.dampingFactor = 0.08;
-controls.maxPolarAngle = Math.PI * 0.47; controls.minDistance = 25; controls.maxDistance = 2500;
-controls.screenSpacePanning = false;
-// telefone: vienu pirštu – stumti, dviem – sukti ir artinti
+controls.enableDamping = true; controls.dampingFactor = 0.1;
+controls.maxPolarAngle = Math.PI * 0.46; controls.minDistance = 15; controls.maxDistance = 2500;
+controls.zoomToCursor = true; controls.screenSpacePanning = false;
+controls.rotateSpeed = 0.6; controls.panSpeed = 1;
+controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 
 // dangus ir saulė
 const sky = new Sky(); sky.scale.setScalar(15000); scene.add(sky);
@@ -126,6 +130,18 @@ function gridGeometry(buf, t) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals(); return g;
+}
+
+// aukštis bet kuriame taške (reljefo tinklelis, už jo – aplinkos tinklelis) – kamera niekada nenusileidžia po žeme
+let heightAt = () => 20;
+function makeSampler(buf, t) {
+  const H = new Float32Array(buf), { nx, ny, x0, z0, step } = t;
+  return (x, z) => {
+    const fx = (x - x0) / step, fz = (z - z0) / step;
+    if (fx < 0 || fz < 0 || fx > nx - 1 || fz > ny - 1) return null;
+    const i = Math.min(nx - 2, Math.floor(fx)), j = Math.min(ny - 2, Math.floor(fz)), u = fx - i, v = fz - j, k = j * nx + i;
+    return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + nx] * (1 - u) + H[k + nx + 1] * u) * v;
+  };
 }
 
 // ---- reljefas su ortofoto ----
@@ -227,9 +243,20 @@ const treeGroup = new THREE.Group(); scene.add(treeGroup);
 }
 document.getElementById('trees').onchange = e => { treeGroup.visible = e.target.checked; };
 
+{ const a = makeSampler(tb, meta.terrain), b = makeSampler(ab, meta.around); heightAt = (x, z) => a(x, z) ?? b(x, z) ?? meta.water; }
+// ribos: taikinys visada ant žemės, kamera bent 4 m virš jos, neišeina už aplinkos ribų
+const LIM = 3800;
+function clampView() {
+  const t = controls.target, c = camera.position;
+  const dx = THREE.MathUtils.clamp(t.x, -LIM, LIM) - t.x, dz = THREE.MathUtils.clamp(t.z, -LIM * 0.75, LIM * 0.75) - t.z;
+  if (dx || dz) { t.x += dx; t.z += dz; c.x += dx; c.z += dz; }
+  const gy = heightAt(t.x, t.z); const ty = gy - t.y; t.y += ty; c.y += ty;
+  const cg = heightAt(c.x, c.z) + 4; if (c.y < cg) c.y = cg;
+}
+controls.addEventListener('change', clampView);
 const L = document.getElementById('load'); L.style.opacity = 0; setTimeout(() => L.remove(), 700);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+renderer.setAnimationLoop(() => { controls.update(); clampView(); renderer.render(scene, camera); });
 window.__s3d = { scene, camera, controls, renderer, setSun };
 </script>
 </body>
