@@ -25,14 +25,15 @@
 <div id="load">Kraunamas Kauno senamiestis… <span id="pct"></span></div>
 <div id="top">
   <a class="chip" href="../">← Žemėlapis</a>
-  <div class="chip" id="title"><b>Kauno senamiestis 3D</b><small>Bandymas · stogai, bokštai, reljefas ir medžiai iš LiDAR; fasadai pagal pastato paskirtį ir aukštį</small></div>
+  <div class="chip" id="title"><b>Kauno senamiestis 3D</b><small>Bandymas · stogai, bokštai, reljefas ir medžiai iš LiDAR; tikri fasadai iš Mapillary nuotraukų, kitur – pagal paskirtį ir aukštį</small></div>
 </div>
 <div id="ctl" class="chip">
   <label>Saulė <input id="sun" type="range" min="6" max="20" step="0.25" value="15.5"></label>
   <label><input id="trees" type="checkbox" checked> Medžiai</label>
+  <label><input id="facades" type="checkbox" checked> Tikri fasadai</label>
 </div>
 <div id="help" class="chip">Pelė: kairiuoju mygtuku stumti, dešiniuoju (arba du kartus spustelėjus ir laikant) – sukti ir kreipti, ratukas ar dvigubas spustelėjimas – artinti ten, kur rodo pelė. Telefone: vienu pirštu stumti, dviem – sukti ir artinti.</div>
-<div id="attr">Lidar_DR_LT ir ORT10LT © Nacionalinė žemės tarnyba (CC BY 4.0) · pastatų kontūrai ir paskirtis – GRPK, Registrų centras (CC BY 4.0) · fasadai – apibendrinti, ne tikros nuotraukos · three.js</div>
+<div id="attr">Lidar_DR_LT ir ORT10LT © Nacionalinė žemės tarnyba (CC BY 4.0) · pastatų kontūrai ir paskirtis – GRPK, Registrų centras (CC BY 4.0) · fasadai be nuotraukų – apibendrinti · three.js</div>
 
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 <script type="module">
@@ -278,6 +279,29 @@ const SPIRE = ['#5d8a76', '#4b5560', '#9a4c35', '#6f7a83'].map(c => new THREE.Co
   }
 }
 
+// ---- tikri fasadai iš Mapillary nuotraukų (scripts/fasadai.py): keturkampiai šiek tiek prieš sieną ----
+try {
+  const fj = await fetch(D + 'fasadai.json').then(r => r.ok ? r.json() : null);
+  if (fj && fj.quads.length) {
+    for (let pg = 0; pg < fj.pages; pg++) {
+      const tex = await new Promise(res => loader.load(D + `fasadai-${pg}.jpg`, res));
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const qs = fj.quads.filter(q => q.p === pg), n = qs.length;
+      const pos = new Float32Array(n * 18), uv = new Float32Array(n * 12);
+      qs.forEach((q, i) => {
+        const o = 0.12, ax = q.a[0] + q.n[0] * o, az = -(q.a[1] + q.n[1] * o), bx = q.b[0] + q.n[0] * o, bz = -(q.b[1] + q.n[1] * o);
+        const [u0, v0, u1, v1] = q.uv, y0 = q.z0 - 0.5, y1 = q.zt;
+        const V = [[ax, y0, az, u0, v0], [bx, y0, bz, u1, v0], [bx, y1, bz, u1, v1], [ax, y0, az, u0, v0], [bx, y1, bz, u1, v1], [ax, y1, az, u0, v1]];
+        V.forEach((v, k) => { pos.set(v.slice(0, 3), i * 18 + k * 3); uv.set(v.slice(3), i * 12 + k * 2); });
+      });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.receiveShadow = true; scene.add(m); window.__fasadai = m;
+    }
+    document.getElementById('attr').insertAdjacentHTML('beforeend', ` · fasadų nuotraukos – Mapillary (CC BY-SA 4.0): ${fj.authors.length} autoriai`);
+  }
+} catch (e) { console.warn('fasadai', e); }
+
 // ---- medžiai (LiDAR viršūnės: aukštis, lajos spindulys) ----
 const treeGroup = new THREE.Group(); scene.add(treeGroup);
 {
@@ -299,6 +323,7 @@ const treeGroup = new THREE.Group(); scene.add(treeGroup);
   for (const m of [crowns, trunks]) { m.castShadow = true; m.receiveShadow = true; treeGroup.add(m); }
 }
 document.getElementById('trees').onchange = e => { treeGroup.visible = e.target.checked; };
+document.getElementById('facades').onchange = e => { if (window.__fasadai) window.__fasadai.visible = e.target.checked; };
 
 { const a = makeSampler(tb, meta.terrain), b = makeSampler(ab, meta.around); heightAt = (x, z) => a(x, z) ?? b(x, z) ?? meta.water; }
 // ribos: taikinys visada ant žemės, kamera bent 4 m virš jos, neišeina už aplinkos ribų
