@@ -10,6 +10,7 @@ const args = process.argv.slice(2);
 const BASE = (args.find(a => /^https?:/.test(a)) || 'http://localhost:8080/').replace(/\/?$/, '/');
 const MD = args.includes('--md') ? args[args.indexOf('--md') + 1] : null;
 const FAST = args.includes('--greitai');
+const FILTER = args.includes('--tik') ? new RegExp(args[args.indexOf('--tik') + 1], 'i') : null;   // tik sluoksniai, kurių pavadinimas atitinka
 const results = [];   // { grupe, testas, ok, klaida }
 const rec = (grupe, testas, errs) => results.push({ grupe, testas, ok: !errs.length, klaida: errs.slice(0, 3).join(' | ') });
 
@@ -49,7 +50,7 @@ const boxes = await page.evaluate(() => [...document.querySelectorAll('.drop inp
 }));
 const layerBoxes = boxes.filter(b => !SKIP.has(b.id) && !/tarp-fill|ov-sub|plan-sheet/.test(b.cls) && b.lbl);
 console.log('sluoksnių varnelių:', layerBoxes.length);
-for (const b of FAST ? layerBoxes.slice(0, 12) : layerBoxes) {
+for (const b of FILTER ? layerBoxes.filter(b => FILTER.test(b.lbl)) : FAST ? layerBoxes.slice(0, 12) : layerBoxes) {
   take(errs);
   try {
     await page.evaluate(tid => document.querySelector(`[data-test-id="${tid}"]`)?.click(), b.tid);
