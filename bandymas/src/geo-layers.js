@@ -239,7 +239,7 @@
               const k = ix + '_' + iy; if (!m.cells.includes(k)) continue;
               const url = await cellUrl(l, k, cols); if (!url) continue;
               const x0 = m.x0 + ix * m.dx, y0 = m.y0 + iy * m.dy, id = `sg-${l.id}-${k}`;
-              M.addSource(id, { type: 'image', url, attribution: geoAttr(l), coordinates: [[x0, y0 + m.dy], [x0 + m.dx, y0 + m.dy], [x0 + m.dx, y0], [x0, y0]] });
+              M.addSource(id, { type: 'image', url, coordinates: [[x0, y0 + m.dy], [x0 + m.dx, y0 + m.dy], [x0 + m.dx, y0], [x0, y0]] });
               M.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': op, 'raster-resampling': 'linear', 'raster-fade-duration': 0 } }, before);
               added.push(id);
             }
@@ -271,7 +271,7 @@
           const k = ix + '_' + iy; if (!m.cells.includes(k) || n.keys.has(k)) continue; n.keys.add(k);
           const url = await cellUrl(l, k, cols); if (!url || !on.has(l)) continue;
           const x0 = m.x0 + ix * m.dx, y0 = m.y0 + iy * m.dy, id = `gr-${l.id}-${k}`;
-          map.addSource(id, { type: 'image', url, attribution: geoAttr(l), coordinates: [[x0, y0 + m.dy], [x0 + m.dx, y0 + m.dy], [x0 + m.dx, y0], [x0, y0]] });
+          map.addSource(id, { type: 'image', url, coordinates: [[x0, y0 + m.dy], [x0 + m.dx, y0 + m.dy], [x0 + m.dx, y0], [x0, y0]] });
           map.addLayer({ id, type: 'raster', source: id, minzoom: forceNative ? 0 : Math.max(NATIVE_Z, l.minzoom || 0), paint: { 'raster-opacity': opOf(l), 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } }, natBefore());
           n.layers.push(id);
         }
