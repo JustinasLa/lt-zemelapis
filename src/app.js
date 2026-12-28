@@ -1075,7 +1075,7 @@ const LAND_PURPOSE = {
   982: 'Kita (savivaldybių poreikiams)', 990: 'Kita (ne žemės ir ne miškų ūkio)', 992: 'Kita (vandens telkinys)', 993: 'Kita (infrastruktūros teritorija)',
   994: 'Kita (visuomeninės paskirties teritorija)', 995: 'Kitos paskirties žemė', 996: 'Kita (bendrojo naudojimo teritorija)', 997: 'Kita (atskirųjų želdynų teritorija)', 999: 'Tarpinė'
 };
-const landGroup = c => c === 999 ? 'Tarpinė' : c >= 900 && c !== 910 ? 'Kitos paskirties žemė' : c >= 910 ? 'Vandens ūkio' : c >= 820 ? 'Vandens ūkio' : c >= 810 ? 'Konservacinė' : c >= 710 ? 'Miškų ūkio' : c >= 610 ? 'Žemės ūkio' : '';
+const landGroup = c => c === 999 ? 'Tarpinė' : c === 910 ? 'Valstybinio vandenų fondo' : c === 920 ? 'Laisvos valstybinės žemės fondo' : c >= 940 ? 'Kitos paskirties žemė' : c >= 820 ? 'Vandens ūkio' : c >= 810 ? 'Konservacinė' : c >= 710 ? 'Miškų ūkio' : c >= 610 ? 'Žemės ūkio' : '';
 // kainos ir skelbimai: oficiali vertė – Registrų centro paieška (pagal unikalų Nr., jis nukopijuojamas), skelbimai – portalų paieška
 // (skelbimų nekopijuojame – portalų taisyklės to neleidžia; tik nuorodos)
 function savAt(ll) {

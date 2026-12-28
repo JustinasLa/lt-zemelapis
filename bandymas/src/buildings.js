@@ -165,10 +165,12 @@
       if (!f) return false;
       const p = f.properties, use = meta.uses?.[p.u];
       showCard(`<p class="eyebrow">Pastatas</p><h3>${esc(use || 'Pastatas')}</h3>
+        <div class="kv"><span>Paskirtis registre</span><b>${use ? esc(use) : 'nežinoma <small>(kontūre nėra NT registro taško)</small>'}</b></div>
         <div class="kv"><span>Aukštis</span><b>${fmt(p.h, 1)} m${p.s === 3 ? ' <small>(apytiksliai)</small>' : ''}</b></div>
         ${p.a ? `<div class="kv"><span>Užstatytas plotas</span><b>${fmt(p.a)} m²</b></div>` : ''}
         ${p.e ? `<div class="kv"><span>Statybos laikotarpis</span><b>${esc(p.e)}</b></div>` : ''}
         <div class="kv"><span>Aukščio šaltinis</span><b>${esc(SRC[p.s] || '—')}</b></div>
+        <p class="hint">Paskirtis – kaip įregistruota Nekilnojamojo turto registre (RC); faktinis naudojimas gali skirtis, o jei kontūre keli pastatai – rodoma pagrindinio.</p>
         <details class="more"><summary>Daugiau informacijos</summary>${pointRows(e.lngLat)}</details>
         <p class="src">Kontūras – GRPK (SSVA, CC BY 4.0). ${p.s === 2 ? 'Aukštis – OpenStreetMap žymos.' : p.s === 1 ? 'Aukštis – DBSM R2025 (JRC), apskaičiuotas iš palydovinių duomenų, ne išmatuotas vietoje.' : 'Aukštis nežinomas – parodytas apytikslis įvertis pagal paskirtį ir plotą.'}</p>`);
       return true;

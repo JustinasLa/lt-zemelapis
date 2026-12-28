@@ -80,7 +80,9 @@ def main():
         print(f'{r}: {len(sub)} pastatų', flush=True)
         # paskirtis: RC taškas kontūro viduje (jei keli – dažniausia)
         j = gpd.sjoin(rc, gpd.GeoDataFrame(sub[['ogc_fid']], geometry=sub.geometry, crs=3346), predicate='within')
-        use = j.groupby('ogc_fid').currentuse_title.agg(lambda s: s.value_counts().index[0])
+        # jei kontūre keli RC taškai – pirmenybė pagrindinei (ne pagalbinei) paskirčiai, tada dažniausiai
+        AUX = {'Garages', 'Other auxiliary', 'Auxiliary farm'}
+        use = j.groupby('ogc_fid').currentuse_title.agg(lambda s: (s[~s.isin(AUX)] if (~s.isin(AUX)).any() else s).value_counts().index[0])
         sub['use'] = sub.ogc_fid.map(use)
         # DBSM aukštis: kontūro taškas DBSM poligone
         x0, y0, x1, y1 = gpd.GeoSeries.from_xy([sub.total_bounds[0], sub.total_bounds[2]], [sub.total_bounds[1], sub.total_bounds[3]], crs=3346).to_crs(3035).total_bounds
