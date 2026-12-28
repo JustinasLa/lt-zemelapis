@@ -246,11 +246,17 @@ SVC = {
     'fireStation': 'ugn', 'policeService': 'pol', 'rescueStation': 'gelb', 'rescueHelicopterLandingSite': 'heli',
     'publicAdministrationOffice': 'min', 'civilProtectionSite': 'prd', 'siren': 'sir',
 }
+import datetime
+TODAY = datetime.date.today().isoformat()
 ist = []
 for f in load('us:US.GovernmentalService'):
     p = f['properties']
     k = SVC.get((p.get('servicetype_href') or '').rsplit('/', 1)[-1])
     if not k or not f.get('geometry'):
+        continue
+    # ŠMIR laiko ir uždarytas / reorganizuotas įstaigas – jų veikla baigta (endlifespanversion praeityje)
+    end = p.get('endlifespanversion')
+    if end and end[:10] <= TODAY:
         continue
     n = (p.get('name') or '').strip()
     if re.fullmatch(r'[0-9a-f-]{30,}', n):

@@ -58,7 +58,7 @@
     { menu: '#lifePanel', group: 'Saugumas ir civilinė sauga', items: [
       { id: 'resc', file: 'istaigos', chips: [['ugn', 'Ugniagesiai'], ['pol', 'Policija'], ['gelb', 'Gelbėtojai']], label: 'Ugniagesiai, policija, gelbėtojai', type: 'circle', classes: IST, color: K(IST), radius: 5 },
       { id: 'shel', file: 'istaigos', chips: [['prd', 'Priedangos'], ['sir', 'Sirenos'], ['heli', 'Sraigtasparniams']], label: 'Priedangos, sirenos, sraigtasparnių aikštelės', type: 'circle', classes: IST, color: K(IST),
-        about: 'Kolektyvinės apsaugos statiniai (priedangos), kuriuose galima pasislėpti ekstremaliosios situacijos ar karo atveju (6 396), perspėjimo sirenos (1 157) ir sraigtasparnių nusileidimo aikštelės. Duomenys – PAGD, SSVA. Kaip pasiruošti – lt72.lt.' }
+        about: 'Kolektyvinės apsaugos statiniai (priedangos), kuriuose galima pasislėpti ekstremaliosios situacijos ar karo atveju (6 570), perspėjimo sirenos (1 181) ir sraigtasparnių nusileidimo aikštelės. Duomenys – PAGD, SSVA. Kaip pasiruošti – lt72.lt.' }
     ] },
     { menu: '#lifePanel', group: 'Valstybės įstaigos', items: [
       { id: 'gov', file: 'istaigos', chips: [['min', 'Ministerijos ir Vyriausybės įstaigos']], label: 'Ministerijos', type: 'circle', classes: IST, color: K(IST), radius: 6 }
