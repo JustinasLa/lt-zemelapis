@@ -179,8 +179,17 @@ for lid, f in feats.items():
             rest = zi[~tmask][len(bpts):] if (~tmask).sum() > len(bpts) else zin
             cap = float(np.percentile(rest, 99)) + 0.3 if len(rest) else top
             zi = np.minimum(zi, cap); top = cap
-        zi = np.clip(zi, eave, top + 0.5)
-        zi[:len(bpts)] = eave
+        # sienų viršus – išilgai kiekvienos sienos atskirai: LiDAR paviršius 0,8 m į vidų, išlygintas išilgai (frontonai įgauna formą)
+        bz = sample(DSMs, q[:, 0], q[:, 1]); k0 = 0
+        for ring in rings:
+            n_ = len(ring.segmentize(1.0).coords) - 1
+            seg = bz[k0:k0 + n_]
+            if n_ >= 5: seg = ndimage.median_filter(seg, 5, mode='wrap')
+            bz[k0:k0 + n_] = seg; k0 += n_
+        bz = np.clip(bz, max(eave - 1.0, z0 + 2.5), top + 0.3)
+        zi = np.clip(zi, z0 + 2.5, top + 0.5)
+        zi[len(bpts):] = np.maximum(zi[len(bpts):], max(eave - 1.0, z0 + 2.5))
+        zi[:len(bpts)] = bz
         if len(allp) < 3: continue
         try:
             dl = Delaunay(allp)
@@ -196,16 +205,24 @@ for lid, f in feats.items():
         t[cr < 0] = t[cr < 0][:, [0, 2, 1]]
         fh = floors(eave - z0, style)
         add(loc(allp[:, 0], allp[:, 1], zi), attrs(len(allp), seed, 1, np.zeros(len(allp)), zi - z0, style, fh), t.astype('uint32'))
+        k0 = 0
         for ring in rings:
             rc = np.array(ring.segmentize(1.0).coords)[:-1]
-            walls(rc, z0 - 1.0, eave, seed, style, fh, z0)
+            walls(rc, z0 - 1.0, bz[k0:k0 + len(rc)], seed, style, fh, z0); k0 += len(rc)
         ex = np.array(poly.exterior.coords); ccw = poly.exterior.is_ccw
         for a_, b_ in zip(ex[:-1], ex[1:]):
             d = b_ - a_; ln = float(np.hypot(*d))
             if ln < 2.0: continue
             nrm = (np.array([d[1], -d[0]]) if ccw else np.array([-d[1], d[0]])) / ln     # išorinė normalė
+            # sienos viršaus profilis (kas ~1 m), tas pats metodas kaip sienoms
+            m_ = max(2, int(np.ceil(ln)) + 1); fr = np.linspace(0, 1, m_)
+            ep = a_ + np.outer(fr, d) - nrm * 0.8
+            zp = sample(DSMs, ep[:, 0], ep[:, 1])
+            if m_ >= 5: zp = ndimage.median_filter(zp, 5, mode='nearest')
+            zp = np.clip(zp, max(eave - 1.0, z0 + 2.5), top + 0.3)
             WALLS.append({'a': [round(float(a_[0]), 2), round(float(a_[1]), 2)], 'b': [round(float(b_[0]), 2), round(float(b_[1]), 2)],
-                          'n': [round(float(nrm[0]), 4), round(float(nrm[1]), 4)], 'z0': round(z0, 2), 'zt': round(eave, 2), 'st': style})
+                          'n': [round(float(nrm[0]), 4), round(float(nrm[1]), 4)], 'z0': round(z0, 2), 'zt': round(float(zp.max()), 2),
+                          'zp': [round(float(v), 2) for v in zp], 'st': style})
         # bokštai: sienos iki smailės pradžios + piramidinė smailė
         for fp, shaft, ttop in towers:
             rc = np.array(fp.exterior.coords)[:-1]
