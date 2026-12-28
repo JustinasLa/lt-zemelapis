@@ -6,14 +6,14 @@ window.ROADMAP = [
     ['Pastatai su tikra stogo forma (LOD2)', 'iš lazerinio skenavimo'], ['Medžiai', 'aukštis ir laja'], ['Saulės potencialas ant stogų', ''],
     ['Gražus 3D miesto vaizdas', 'stogai iš LiDAR, spalvos iš ortofoto, fasadai pagal statybos laikotarpį'],
     ['Tipinių daugiabučių serijų modeliai', 'atpažįstami iš kontūro ir aukščio'], ['Fasadai iš gatvės nuotraukų', 'Mapillary – pirmiausia Vilnius']] },
-  { name: 'Ribos ir sklypai', menu: 'Ribos', items: [
+  { name: 'Sklypai ir ribos', menu: 'Sklypai', items: [
     ['Kadastro vietovių pavadinimai', 'iš RC klasifikatoriaus'],
     ['NT sandorių kainų tendencijos', 'pagal vietoves']] },
   { name: 'Gamta ir aplinka', menu: 'Gamta', items: [
     ['Legendoje – atskiros varnelės sluoksnio dalims', 'pvz. parkai, rezervatai, draustiniai; Natura 2000 buveinės ir paukščių teritorijos; gamtos paveldo objektai'],
     ['Maudyklų vandens tyrimų rezultatai', ''], ['Leidimai kirsti mišką (biržės)', 'kai Valstybinė miškų tarnyba juos atvers'],
     ['AAA stočių matavimai realiuoju laiku', 'kai AAA atvers duomenis']] },
-  { name: 'Tinklai ir transportas', menu: 'Tinklai', items: [
+  { name: 'Keliai ir tinklai', menu: 'Keliai ir tinklai', items: [
     ['Keliai su kategorijomis ir apsaugos zonomis', ''], ['Viešasis transportas', 'maršrutai ir stotelės'], ['Geležinkeliai ir Rail Baltica', ''],
     ['Dviračių takai', ''], ['Eismo intensyvumas', ''], ['Laisvos elektros prijungimo galios', 'ESO – saulės ir vėjo parkams'], ['Saulės ir vėjo elektrinės', '']] },
   { name: 'Planai ir statyba', menu: 'Planai', items: [
@@ -32,9 +32,9 @@ window.ROADMAP = [
     ['Tikslesnės istorinės sienos', ''], ['Bajorų dvarai ir didikų valdos', 'dvarai taškais, didžiųjų giminių valdos'],
     ['Tremties keliai', ''], ['Išnykę kaimai', ''], ['Seni žemėlapiai sluoksniu', '1930-ųjų WIG (1944 m. aerofotos, istoriniai planai ir sovietinis topografinis jau yra)'],
     ['Istorinės savivaldybių ribos', '1990–2000 m.']] },
-  { name: 'Kultūra ir paveldas', menu: 'Kultūra', items: [
+  { name: 'Kultūra ir paveldas', menu: null, items: [
     ['Tarmės ir patarmės', ''], ['Etninė sudėtis', '2021 m. ir istoriniai surašymai'], ['Muziejų nuotraukos ir darbo laikas', '']] },
-  { name: 'Valstybės paslaugos', menu: 'Paslaugos', items: [
+  { name: 'Valstybės paslaugos', menu: null, items: [
     ['Daugiau gyvenimo situacijų', 'su žingsniais ir terminais'], ['Įstaigos žemėlapyje', 'Sodra, VMI, Regitra, seniūnijos ir kt.'],
     ['„Ką daryti su šiuo sklypu“', 'nuorodos į reikiamas paslaugas']] },
   { name: 'Braižymas ir eksportas', menu: null, items: [

@@ -8,7 +8,7 @@
   const ENV = { valymas: ['Nuotekų valymo įrenginiai', '#3f7fd6', 'Nuotekų valymo įrenginiai'], savartynas: ['Sąvartynai', '#8d6e63', 'Sąvartynas'], aikstele: ['Atliekų surinkimo aikštelės', '#9e9d24', 'Atliekų surinkimo aikštelė'], atliekos: ['Atliekų tvarkymo vietos', '#43a047', 'Atliekų tvarkymo vieta'] };
   const LAYERS = [
     { id: 'elektra', label: 'Elektros perdavimo linijos', hint: '35, 110, 330 kV; punktyru – požeminės' },
-    { id: 'atramos', label: 'Elektros linijų atramos', hint: 'matomos priartinus (nuo 13 mastelio)' },
+    { id: 'atramos', label: 'Elektros linijų atramos', hint: 'matomos priartinus' },
     { id: 'dujos', label: 'Dujotiekiai ir naftotiekiai', hint: 'magistraliniai ir skirstomieji vamzdynai' },
     { id: 'aplinka', label: 'Nuotekos ir atliekos', hint: 'valymo įrenginiai, sąvartynai, aikštelės, atliekų tvarkytojai' }
   ];

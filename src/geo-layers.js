@@ -172,7 +172,7 @@
     const local = {}; // id → Promise({fields, values, features})
     root.innerHTML = `<h2>Gamta, žemė ir gelmės</h2>
       ${GROUPS.map(g => `<details class="geo-grp"><summary>${g.title} <span class="geo-n"></span></summary>` + g.layers.map(l => `
-        <label class="row"><input type="checkbox" data-geo="${l.id}"> ${l.label}${l.hint || l.minzoom ? ` <small>${[l.hint, l.minzoom ? `matoma priartinus (nuo ${l.minzoom} mastelio)` : ''].filter(Boolean).join(' · ')}</small>` : ''}</label>`).join('') + '</details>').join('')}
+        <label class="row"><input type="checkbox" data-geo="${l.id}"> ${l.label}${l.hint || l.minzoom ? ` <small>${[l.hint, l.minzoom ? `matoma priartinus` : ''].filter(Boolean).join(' · ')}</small>` : ''}</label>`).join('') + '</details>').join('')}
       <div class="geo-op"><label for="geoOp">Ryškumas</label><input type="range" id="geoOp" min="0.2" max="1" step="0.05" value="${opacity}"><output>${Math.round(opacity * 100)} %</output></div>
       <p class="note" id="geoNote" hidden></p>
       <p class="hint">Paspaudus žemėlapį rodoma, kas yra toje vietoje. Šaltinis – <a href="https://www.inspire-geoportal.lt" target="_blank" rel="noopener">INSPIRE geoportalas</a> (Lietuvos geologijos tarnyba, NMA, NŽT, EEA); žemės našumas – <a href="https://www.geoportal.lt" target="_blank" rel="noopener">geoportal.lt</a> (NŽT, ŽŪDC).</p>`;

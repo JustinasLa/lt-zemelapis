@@ -58,14 +58,16 @@
     { menu: '#lifePanel', group: 'Saugumas ir civilinė sauga', items: [
       { id: 'resc', file: 'istaigos', chips: [['ugn', 'Ugniagesiai'], ['pol', 'Policija'], ['gelb', 'Gelbėtojai']], label: 'Ugniagesiai, policija, gelbėtojai', type: 'circle', classes: IST, color: K(IST), radius: 5 },
       { id: 'shel', file: 'istaigos', chips: [['prd', 'Priedangos'], ['sir', 'Sirenos'], ['heli', 'Sraigtasparniams']], label: 'Priedangos, sirenos, sraigtasparnių aikštelės', type: 'circle', classes: IST, color: K(IST),
-        about: 'Kolektyvinės apsaugos statiniai (priedangos), kuriuose galima pasislėpti ekstremaliosios situacijos ar karo atveju (6 396), perspėjimo sirenos (1 157) ir sraigtasparnių nusileidimo aikštelės. Duomenys – PAGD, SSVA. Kaip pasiruošti – lt72.lt.' },
+        about: 'Kolektyvinės apsaugos statiniai (priedangos), kuriuose galima pasislėpti ekstremaliosios situacijos ar karo atveju (6 396), perspėjimo sirenos (1 157) ir sraigtasparnių nusileidimo aikštelės. Duomenys – PAGD, SSVA. Kaip pasiruošti – lt72.lt.' }
+    ] },
+    { menu: '#lifePanel', group: 'Valstybės įstaigos', items: [
       { id: 'gov', file: 'istaigos', chips: [['min', 'Ministerijos ir Vyriausybės įstaigos']], label: 'Ministerijos', type: 'circle', classes: IST, color: K(IST), radius: 6 }
     ] },
     { menu: '#lifePanel', group: 'Eismas', items: [
       { id: 'acc', file: 'eismas', label: 'Eismo įvykiai 2023 m.', hint: '24 142 įvykiai; toli – tankio žemėlapis', type: 'circle', heat: true, classes: EV, color: K(EV),
         about: 'Visi policijos užregistruoti 2023 m. eismo įvykiai. Nutolinus rodoma, kur jų daugiausia; priartinus – kiekvienas įvykis (didesnis taškas – žuvo ar buvo sužeista žmonių).' }
     ] },
-    { menu: '#cultPanel', group: 'Kultūros paveldas (saugomas)', items: [
+    { menu: '#histDrop', group: 'Kultūros paveldas (saugomas)', items: [
       { id: 'pv1', file: 'paveldas', chips: [['pil', 'Piliakalniai, pilys'], ['arc', 'Senovės gyvenvietės, akmenys'], ['kap', 'Kapinės, pilkapiai']], label: 'Senovė', type: 'circle', classes: PAV, color: K(PAV),
         about: 'Piliakalniai – kalvos, kuriose I tūkstantmetyje – XIV a. stovėjo medinės pilys. Duomenys – Kultūros vertybių registras.' },
       { id: 'pv2', file: 'paveldas', chips: [['baz', 'Bažnyčios, sinagogos'], ['dvr', 'Dvarai, rūmai'], ['prk', 'Parkai']], label: 'Bažnyčios ir dvarai', type: 'circle', classes: PAV, color: K(PAV) },

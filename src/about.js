@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-28', 'Meniu sutvarkytas: 10 skilčių vietoj 13. „Sklypai“ – pirmi (su kadastru ir administracinėmis ribomis), keliai perkelti į „Keliai ir tinklai“, kultūros paveldas – į „Istoriją“, muziejai, kempingai ir maudyklos – į „Gyvenimą“, valstybės paslaugų nuorodos – į „Apie“. Pagrindo žemėlapis keičiamas mygtuku žemėlapio kampe (po priartinimo mygtukais).'],
     ['2026-12-28', 'Istorija: naujai nubraižytos baltų genčių ribos (XI–XII a.) – lygios, pagal lietuviškų istorijos atlasų schemą, su mišriai gyvenamais plotais (šviesiau) ir genčių žemių pavadinimais (Deltuva, Upytė, Nalšia, Karšuva, Semba, Sūduva ir kt.). Kaimyninių valstybių sienos istoriniame režime neberodomos.'],
     ['2026-12-28', 'Ištaisyta: priartinus neberodė žemės ūkio naudmenų, kraštovaizdžio elementų, durpžemių, dirvožemių ir erozijos sluoksnių, taip pat teritorijų planų sprendinių.'],
     ['2026-12-28', 'Kempingai, poilsiavietės ir OSM tinklų papildymai veikia ir tada, kai pagrindinis OpenStreetMap (Overpass) serveris neveikia – naudojami atsarginiai.'],

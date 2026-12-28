@@ -70,15 +70,13 @@
       { id: 'meld', t: 'Drenažas ir grioviai', d: 'rinktuvai, sausintuvai, grioviai, drenažo sistemų ribos (M 1:2 000) – matosi priartinus', mel: true, minz: 14,
         attr: 'Mel_DR2LT – melioruotos žemės ir melioracijos statinių duomenys, savivaldybės (geoportal.lt)', about: 'Detalūs melioracijos statiniai iš savivaldybių Mel_DR2LT duomenų: drenažo rinktuvai ir sausintuvai, grioviai, pylimai, sistemų ribos. Duomenys rodomi savivaldybei, kuri matoma žemėlapio centre. Prieš kasant – būtinai pasitikslinti savivaldybėje.' }
     ] },
-    { panel: '#cultPanel', id: 'ovCult', title: 'Lankytinos vietos', items: [
-      { id: 'muz', t: 'Muziejai', pts: 'muz', col: '#7e57c2', attr: 'Lietuvos muziejų žemėlapis (geoportal.lt)', about: 'Lietuvos muziejai ir jų padaliniai. Paspaudus – pavadinimas, adresas, paslaugos ir nuoroda.' },
-      { id: 'pil', t: 'Piliakalniai', pts: 'pil', col: '#8d6e63', attr: 'Lietuvos piliakalniai (geoportal.lt)', about: 'Lietuvos piliakalniai – medinių pilių ir gyvenviečių vietos (I tūkst. pr. Kr. – XIV a.).' },
-      { id: 'rel', t: 'Religinis paveldas', d: 'bažnyčios, cerkvės, sinagogos, kenesos, mečetės', pts: 'rel', col: '#1e88e5', attr: 'Lietuvos religinis paveldas (geoportal.lt)', about: 'Įvairių konfesijų maldos namai ir religinio paveldo objektai.' },
+    { panel: '#lifePanel', id: 'ovCult', title: 'Lankytinos vietos', items: [
+      { id: 'muz', t: 'Muziejai', pts: 'muz', col: '#7e57c2', attr: 'Lietuvos muziejų žemėlapis (geoportal.lt)', about: 'Lietuvos muziejai ir jų padaliniai. Paspaudus – pavadinimas, adresas, paslaugos ir nuoroda.' }
     ] },
-    { panel: '#cultPanel', id: 'ovMem', title: 'Holokausto atmintis', items: [
+    { panel: '#histDrop', id: 'ovMem', title: 'Holokausto atmintis', items: [
       { id: 'hol', t: 'Holokausto vietos', d: 'žudynių vietos ir getai', pts: 'hol,get', col: '#424242', attr: 'Holokausto vietos Lietuvoje (geoportal.lt)', about: 'Holokausto aukų žudynių vietos ir getai Lietuvoje 1941–1944 m.' }
     ] },
-    { panel: '#cultPanel', id: 'ovEtn', title: 'Etnografiniai regionai', items: [
+    { panel: '#histDrop', id: 'ovEtn', title: 'Etnografiniai regionai', items: [
       { id: 'etn', t: 'Etnografiniai regionai', d: 'Aukštaitija, Žemaitija, Dzūkija, Suvalkija, Mažoji Lietuva ir jų istorinės dalys', wms: G + 'etnografinis_zemelapis', layers: 'Etnografiniai_regionai,Istorines_regionu_dalys', opacity: 1, clip: 'lt', sat: 0.45, untiled: true,
         attr: 'Lietuvos etnografiniai regionai – Lietuvos nacionalinis kultūros centras (geoportal.lt)', about: 'Etnografinių regionų ribos, nustatytos pagal Etninės kultūros globos tarybos patvirtintą žemėlapį (seniūnijų tikslumu). Paspaudus – regiono pavadinimas.' },
     ] },

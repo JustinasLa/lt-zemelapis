@@ -264,8 +264,9 @@ async function init() {
       'Triukšmas ir oro tarša', 'Klimatas', 'Upės, ežerai ir pakrantės', 'Miškai ir medžioklė', 'Poilsis'],
       { title: 'Žemės gelmės', items: ['Geologija', 'Požeminis vanduo', 'Naudingosios iškasenos'] });
     menuOrder('#netPanel', ['Melioracija', 'Smulkesni tinklai']);
-    menuOrder('#histDrop', ['Seni žemėlapiai ir nuotraukos', 'Istoriniai administraciniai vienetai']);
-    menuOrder('#cultPanel', ['Lankytinos vietos', 'Kultūros paveldas (saugomas)', 'Holokausto atmintis', 'Etnografiniai regionai']);
+    menuOrder('#histDrop', ['Kultūros paveldas (saugomas)', 'Seni žemėlapiai ir nuotraukos', 'Holokausto atmintis', 'Etnografiniai regionai', 'Istoriniai administraciniai vienetai']);
+    menuOrder('#lifePanel', ['Švietimas', 'Sveikata', 'Laisvalaikis ir poilsis', 'Saugumas ir civilinė sauga', 'Valstybės įstaigos', 'Eismas']);
+    tidyMenu();
     const lg = document.getElementById('lidarGrp');
     if (lg) { const upd = () => { const n = lg.querySelectorAll('input:checked').length; lg.querySelector('.geo-n').textContent = n ? `(${n})` : ''; if (n) lg.open = true; }; lg.addEventListener('change', upd); setTimeout(upd, 1500); }
   } catch (e) { console.warn('meniu tvarka', e); }
@@ -564,7 +565,7 @@ function toggleRcExtra() {
   for (const id of ['gat-line', 'gat-case']) setVis(id, gt);
   setVis('gat-label', !!gl);
   const lr = $('#lyr-gatves-lbl')?.closest('label'); if (lr) lr.hidden = true;  // valdoma legendoje
-  if (false) LegendDock.set('gat', { match: '^gat-', title: 'Gatvės', html: `<div class="osmr-opts"><label><input type="checkbox" data-gat-lbl ${$('#lyr-gatves-lbl').checked ? 'checked' : ''}> Gatvių pavadinimai <small>nuo 14 mast.</small></label></div>`,
+  if (false) LegendDock.set('gat', { match: '^gat-', title: 'Gatvės', html: `<div class="osmr-opts"><label><input type="checkbox" data-gat-lbl ${$('#lyr-gatves-lbl').checked ? 'checked' : ''}> Gatvių pavadinimai <small>matoma priartinus</small></label></div>`,
     about: 'Gatvių ašys iš adresų registro (Registrų centras, CC BY 4.0). Kategorijos ir takai – sluoksnis „Keliai pagal kategoriją“, tikras plotis – „Kelių ir gatvių danga“.' });
   else LegendDock.remove('gat');
   rcExtraTheme();
@@ -915,12 +916,20 @@ function regroupGeo() {
   // potvyniai ir maudyklos – iš teminių sluoksnių (themes.js): jiems reikia .tem-grp ir .tem-note naujoje grupėje
   const asTem = g => { g.classList.add('tem-grp'); if (!g.querySelector(':scope > .tem-note')) g.insertAdjacentHTML('beforeend', '<p class="note tem-note" hidden></p>'); };
   const put = (row, g) => { if (!row || !g) return; const note = g.querySelector(':scope > .tem-note, :scope > .env-about'); note ? g.insertBefore(row, note) : g.append(row); };
-  const rest = document.createElement('details'); rest.className = 'geo-grp'; rest.id = 'restGrp'; rest.innerHTML = '<summary>Poilsis <span class="geo-n"></span></summary>';
+  const rest = document.createElement('details'); rest.className = 'geo-grp'; rest.id = 'restGrp'; rest.innerHTML = '<summary>Laisvalaikis ir poilsis <span class="geo-n"></span></summary>';
   put(rowOf('input[data-ov="aq"]') || live?.querySelectorAll('label.row')[0], env);
   put(rowOf('input[data-ov="tur"]') || live?.querySelector('label.row'), rest);
   if (water) { asTem(water); put(rowOf('input[data-tem="flood"]'), water); }
   asTem(rest); put(rowOf('input[data-tem="bath"]'), rest);
-  (live || vp || water)?.after(rest);
+  // laisvalaikis – į „Gyvenimą“: muziejai (Lankytinos vietos), kempingai, maudyklos
+  const life = document.getElementById('lifePanel');
+  if (life) {
+    const muz = life.querySelector('input[data-ov="muz"]')?.closest('label.row'), lv = muz?.closest('details.geo-grp');
+    if (muz) rest.insertBefore(muz, rest.querySelector(':scope > summary').nextSibling);
+    if (lv && !lv.querySelector('label.row')) lv.remove();
+    const tb = life.querySelector('.tem-box'); tb ? tb.append(rest) : life.append(rest);
+    life.addEventListener('change', () => setTimeout(() => life.querySelectorAll('details.geo-grp').forEach(g => { const el = g.querySelector(':scope > summary .geo-n'); if (el) el.textContent = (n => n ? `(${n})` : '')(g.querySelectorAll('input:checked, .tem-chip.on').length); }), 0));
+  } else (live || vp || water)?.after(rest);
   for (const g of [live, vp]) if (g && !g.querySelector('label.row')) g.remove();
   // skaitikliai: kiekvienas modulis skaičiuoja tik savo sluoksnius, todėl po kiekvieno pakeitimo perskaičiuojama pagal visą grupę
   const recount = () => root.querySelectorAll('details.geo-grp:not(.geo-nest)').forEach(g => {
@@ -928,6 +937,34 @@ function regroupGeo() {
   });
   root.addEventListener('change', () => setTimeout(recount, 0));
   root.addEventListener('click', e => { if (e.target.closest('.tem-chip')) setTimeout(recount, 0); });
+}
+// meniu tvarkymas: administracinės ribos – po sklypais ir kadastru; keliai – „Keliai ir tinklai“ viršuje; pagrindo žemėlapis – mygtukas žemėlapio kampe
+function tidyMenu() {
+  const rib = document.getElementById('ribosPanel'), adm = document.getElementById('adminBox');
+  if (rib && adm) rib.append(adm);
+  const net = document.getElementById('netPanel'), rb = document.getElementById('roadsBox');
+  if (net && rb) {
+    net.querySelector(':scope > h2')?.classList.add('sub');
+    while (rb.lastChild) net.prepend(rb.lastChild);
+    rb.remove();
+  }
+  const hd = document.getElementById('histDrop');
+  if (hd && !hd.querySelector('.hist-pav-h')) { const g = hd.querySelector('details.geo-grp'); g?.insertAdjacentHTML('beforebegin', '<h2 class="sub hist-pav-h">Paveldas ir seni žemėlapiai</h2>'); }
+  document.getElementById('cultPanel')?.remove();
+  const pop = document.getElementById('basePop');
+  if (pop && window.ltMap) {
+    const ctl = { onAdd() {
+      const box = document.createElement('div'); box.className = 'maplibregl-ctrl maplibregl-ctrl-group base-ctl';
+      box.innerHTML = '<button type="button" class="base-btn" title="Pagrindo žemėlapis" aria-label="Pagrindo žemėlapis" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>';
+      box.append(pop);
+      const btn = box.querySelector('.base-btn');
+      const set = o => { pop.hidden = !o; btn.setAttribute('aria-expanded', String(o)); };
+      btn.onclick = e => { e.stopPropagation(); set(pop.hidden); };
+      pop.addEventListener('click', e => { if (e.target.closest('button[data-base]')) setTimeout(() => set(false), 120); });
+      document.addEventListener('click', e => { if (!e.target.closest('.base-ctl')) set(false); });
+      return box; }, onRemove() {} };
+    window.ltMap.addControl(ctl, 'top-right');
+  }
 }
 function menuOrder(sel, order, nest) {
   const root = document.querySelector(sel); if (!root) return;
