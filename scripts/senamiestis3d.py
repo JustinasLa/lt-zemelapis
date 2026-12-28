@@ -70,6 +70,7 @@ for s in SHEETS:
     for f in json.load(open(os.path.join(L(s), 'grpk.geojson')))['features']:
         feats.setdefault(f['properties']['localid'], f)
 box = Polygon([(X0, Y0), (X1, Y0), (X1, Y1), (X0, Y1)])
+WALLS = []   # fasadams (scripts/fasadai.py): išorinės sienos – atkarpos su žemės ir karnizo aukščiu
 P, C, I = [], [], []   # C – [atsitiktinis sk., dalis (0 siena, 1 stogas, 2 smailė), sienos u, aukštis virš žemės, stilius, aukšto aukštis]
 nv = 0; nb = 0; ntow = 0
 rng = np.random.default_rng(7)
@@ -198,6 +199,13 @@ for lid, f in feats.items():
         for ring in rings:
             rc = np.array(ring.segmentize(1.0).coords)[:-1]
             walls(rc, z0 - 1.0, eave, seed, style, fh, z0)
+        ex = np.array(poly.exterior.coords); ccw = poly.exterior.is_ccw
+        for a_, b_ in zip(ex[:-1], ex[1:]):
+            d = b_ - a_; ln = float(np.hypot(*d))
+            if ln < 2.0: continue
+            nrm = (np.array([d[1], -d[0]]) if ccw else np.array([-d[1], d[0]])) / ln     # išorinė normalė
+            WALLS.append({'a': [round(float(a_[0]), 2), round(float(a_[1]), 2)], 'b': [round(float(b_[0]), 2), round(float(b_[1]), 2)],
+                          'n': [round(float(nrm[0]), 4), round(float(nrm[1]), 4)], 'z0': round(z0, 2), 'zt': round(eave, 2), 'st': style})
         # bokštai: sienos iki smailės pradžios + piramidinė smailė
         for fp, shaft, ttop in towers:
             rc = np.array(fp.exterior.coords)[:-1]
@@ -219,7 +227,8 @@ q16 = np.stack([np.clip(np.round(Ca[:, 2] * 20), -32767, 32767), np.clip(np.roun
 pad = lambda b: b + b'\0' * (-len(b) % 4)
 with open(os.path.join(OUT, 'pastatai.bin'), 'wb') as f:
     f.write(pad(qp.tobytes())); f.write(pad(q8.tobytes())); f.write(pad(q16.tobytes())); f.write(Ia.tobytes())
-print('bokštų', ntow)
+print('bokštų', ntow, 'sienų fasadams', len(WALLS))
+json.dump(WALLS, open(os.path.join(OUT, 'sienos.json'), 'w'))
 bld = {'v': len(Pa), 'i': Ia.size, 'n': nb}
 print('pastatai', bld)
 
