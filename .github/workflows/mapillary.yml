@@ -1,0 +1,26 @@
+name: Mapillary nuotraukos fasadams
+on:
+  workflow_dispatch:
+    inputs:
+      bbox:
+        description: 'Plotas: vakarai,pietūs,rytai,šiaurė (WGS84)'
+        default: '23.8745,54.8942,23.8948,54.9015'
+      max:
+        description: 'Daugiausia nuotraukų'
+        default: '1500'
+permissions:
+  contents: read
+jobs:
+  mapillary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/mapillary-atsisiusti.py out "${{ inputs.bbox }}" "${{ inputs.max }}"
+        env:
+          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mapillary
+          path: out
+          retention-days: 3
