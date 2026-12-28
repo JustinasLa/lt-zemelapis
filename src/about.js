@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-28', 'Bandymas: realistinis Kauno senamiesčio 3D – stogai, reljefas ir medžiai iš LiDAR matavimų, ortofoto spalvos, upės, dangus ir saulė. Nuoroda – meniu „Reljefas“ → „LiDAR Kaunas“.'],
     ['2026-12-27', 'Telefone sluoksnių paaiškinimai meniu užima visą eilutės plotį – nebelieka tuščios dešinės pusės.'],
     ['2026-12-27', 'Gamtos meniu: „Klimatas“ pakeltas aukščiau – iškart po „Triukšmas ir oro tarša“, virš upių ir ežerų.'],
     ['2026-12-27', 'Klimato skiltyje pašalintas ir paskutinis nuskenuotas atlaso lapas (klimatinis rajonavimas) – liko tik nauji vektoriniai žemėlapiai.'],
