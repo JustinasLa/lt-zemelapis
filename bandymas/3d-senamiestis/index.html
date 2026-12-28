@@ -25,7 +25,7 @@
 <div id="load">Kraunamas Kauno senamiestis… <span id="pct"></span></div>
 <div id="top">
   <a class="chip" href="../">← Žemėlapis</a>
-  <div class="chip" id="title"><b>Kauno senamiestis 3D</b><small>Bandymas · stogai, bokštai, reljefas ir medžiai iš LiDAR; prie Rotušės aikštės fasadų spalvos ir langai – pagal nuotraukas (pavyzdys)</small></div>
+  <div class="chip" id="title"><b>Kauno senamiestis 3D</b><small>Bandymas · stogai, bokštai, reljefas ir medžiai iš LiDAR; stilizuoti fasadai; prie Rotušės aikštės spalvos ir langai – pagal nuotraukas</small></div>
 </div>
 <div id="ctl" class="chip">
   <label>Saulė <input id="sun" type="range" min="6" max="20" step="0.25" value="15.5"></label>
@@ -104,7 +104,7 @@ sun.shadow.mapSize.set(mobile ? 2048 : 4096, mobile ? 2048 : 4096);
 Object.assign(sun.shadow.camera, { left: -800, right: 800, top: 800, bottom: -800, near: 10, far: 4000 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
 scene.add(sun); scene.add(sun.target);
-scene.fog = new THREE.Fog(0xc9dcef, 1500, 6000);
+scene.fog = new THREE.Fog(0xe8e3d3, 900, 4500); scene.background = new THREE.Color(0xe8e3d3); sky.visible = false;
 
 function setSun(hour) {
   // gegužės vidurys, Kaunas: paprastas saulės kelias (azimutas 60°→300°, aukštis iki ~57°)
@@ -132,8 +132,8 @@ const bin = u => fetch(D + u).then(r => r.arrayBuffer()).then(b => (step(), b));
 
 const [meta, ortho, aroundTex, tb, bb, trb, ab] = await Promise.all([
   fetch(D + 'meta.json').then(r => r.json()),
-  new Promise(res => loader.load(D + 'ortofoto.jpg', t => (step(), res(t)))),
-  new Promise(res => loader.load(D + 'aplinka.jpg', t => res(t))),
+  new Promise(res => loader.load(D + 'ortofoto-stil.jpg', t => (step(), res(t)))),
+  new Promise(res => loader.load(D + 'aplinka-stil.jpg', t => res(t))),
   bin('reljefas.bin'), bin('pastatai.bin'), bin('medziai.bin'), bin('aplinka.bin')]);
 aroundTex.colorSpace = THREE.SRGBColorSpace; aroundTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 ortho.colorSpace = THREE.SRGBColorSpace;
@@ -173,16 +173,16 @@ function makeSampler(buf, t) {
 // ---- reljefas su ortofoto ----
 {
   const g = gridGeometry(tb, meta.terrain);
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: ortho, roughness: 0.95, metalness: 0 }));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: ortho, color: 0xc9c4b8, roughness: 0.95, metalness: 0 }));
   m.receiveShadow = true; scene.add(m);
   // aplinka: visas Kaunas ~8 × 6 km (20 m reljefas iš LiDAR + ortofoto)
   const ag = gridGeometry(ab, meta.around);
-  const am = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ map: aroundTex, roughness: 1, metalness: 0 }));
+  const am = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ map: aroundTex, color: 0xc9c4b8, roughness: 1, metalness: 0 }));
   am.receiveShadow = true; scene.add(am);
   const far = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), new THREE.MeshStandardMaterial({ color: 0x67734f, roughness: 1 }));
   far.rotation.x = -Math.PI / 2; far.position.y = meta.water - 3; scene.add(far);
   // vanduo: Nemunas ir Neris (~19,4 m) – atspindi dangų
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 7000), new THREE.MeshStandardMaterial({ color: 0x24404f, roughness: 0.06, metalness: 0.0, envMapIntensity: 1.2, transparent: true, opacity: 0.92 }));
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 7000), new THREE.MeshStandardMaterial({ color: 0x6f9fb3, roughness: 0.35, metalness: 0.0, envMapIntensity: 0.6 }));
   water.rotation.x = -Math.PI / 2; water.position.set(0, meta.water + 0.12, 0); water.receiveShadow = true; scene.add(water);
 }
 
@@ -274,7 +274,11 @@ const SPIRE = ['#5d8a76', '#4b5560', '#9a4c35', '#6f7a83'].map(c => new THREE.Co
     x.fillStyle = '#fff'; x.fillRect(0, 0, 128, 128);
     for (let r = 0; r < 8; r++) for (let k = -1; k < 9; k++) { x.fillStyle = `rgba(0,0,0,${0.05 + Math.random() * 0.06})`; x.fillRect(k * 16 + (r % 2) * 8, r * 16 + 12, 15, 4); x.fillStyle = `rgba(255,255,255,${Math.random() * 0.06})`; x.fillRect(k * 16 + (r % 2) * 8 + 1, r * 16, 13, 10); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  make(groups.roof, new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.8, vertexColors: true, side: THREE.DoubleSide }), v => [P[v * 3] / 3, P[v * 3 + 2] / 3], roofCol);
+  // stogai – lygūs, vienspalviai, artimiausia Aesthetic City paletės spalva (terakota, raudonai ruda, grafitas, šiferis)
+  const RP = ['#d06a45', '#b8553a', '#dd8a5a', '#7d8288', '#8f959c', '#9a6448', '#6a6f75'].map(c => new THREE.Color(c));
+  const roofPal = v => { const r = q8[v * 8 + 4], g = q8[v * 8 + 5], b = q8[v * 8 + 6]; const warm = r > b + 18;
+    const opts = warm ? RP.slice(0, 3).concat([RP[5]]) : RP.slice(3); const k = Math.floor(seed(v) * opts.length) % opts.length; return opts[k].clone().convertSRGBToLinear(); };
+  make(groups.roof, new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, flatShading: true, side: THREE.DoubleSide }), () => [0, 0], roofPal);
   make(groups.steep, new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true, side: THREE.DoubleSide }), () => [0, 0], colorOf);
   make(groups.spire, new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.25, vertexColors: true, side: THREE.DoubleSide }), () => [0, 0], v => SPIRE[Math.floor(seed(v) * 4) % 4]);
   for (const st in groups.wall) {
@@ -286,72 +290,87 @@ const SPIRE = ['#5d8a76', '#4b5560', '#9a4c35', '#6f7a83'].map(c => new THREE.Co
   }
 }
 
-// ---- fasadai pagal Mapillary nuotraukas (scripts/fasadu-parametrai.py): iš nuotraukų paimta tik spalva, plytos/tinkas,
-// langų skaičius, forma ir dydis, vitrinos, karnizas, puošybos lygis – fasadas piešiamas švariai ----
-function paintFacade(f) {
-  const bayW = 96, flH = 112, cols = Math.max(1, Math.min(24, f.cols)), fl = Math.max(1, Math.min(10, f.floors));
-  const c = document.createElement('canvas'); c.width = cols * bayW; c.height = fl * flH; const x = c.getContext('2d');
-  const [r, g, b] = f.rgb, base = `rgb(${r},${g},${b})`, light = `rgb(${Math.min(255, r + 28)},${Math.min(255, g + 28)},${Math.min(255, b + 26)})`, dark = `rgba(0,0,0,.16)`;
-  x.fillStyle = base; x.fillRect(0, 0, c.width, c.height);
-  if (f.brick) { for (let y = 0; y < c.height; y += 8) for (let k = -1; k < c.width / 24 + 1; k++) { x.fillStyle = `rgba(0,0,0,${0.05 + Math.random() * 0.08})`; x.fillRect(k * 24 + ((y / 8) % 2) * 12, y, 22, 6); } }
-  else { const n = x.getImageData(0, 0, c.width, c.height); for (let i = 0; i < n.data.length; i += 4) { const v = (Math.random() - .5) * 8; n.data[i] += v; n.data[i + 1] += v; n.data[i + 2] += v; } x.putImageData(n, 0, 0); }
-  // rustika pirmame aukšte ir piliastrai tarp langų (puošnesniems)
-  if (f.decor >= 2 && !f.brick) { x.fillStyle = 'rgba(0,0,0,.07)'; for (let y = c.height - flH; y < c.height; y += 14) x.fillRect(0, y, c.width, 2);
-    for (let k = 0; k <= cols; k++) { x.fillStyle = light; x.fillRect(k * bayW - 5, 0, 10, c.height - flH); x.fillStyle = dark; x.fillRect(k * bayW + 5, 0, 2, c.height - flH); } }
-  // tarpaukštinės juostos
-  if (f.decor >= 1) for (let k = 1; k < fl; k++) { const y = c.height - k * flH; x.fillStyle = light; x.fillRect(0, y - 6, c.width, 7); x.fillStyle = dark; x.fillRect(0, y + 1, c.width, 2); }
-  // langai
-  const ww = Math.round(bayW * f.ww), wh = Math.round(flH * f.wh);
-  for (let k = 0; k < fl; k++) {
-    const y0 = c.height - (k + 1) * flH;
-    for (let j = 0; j < cols; j++) {
-      const cx = j * bayW + bayW / 2;
-      if (k === 0 && f.shop) {           // vitrina / durys
-        const sw = Math.round(bayW * 0.74), sh = Math.round(flH * 0.72), sx = cx - sw / 2, sy = y0 + flH - sh - 4;
-        x.fillStyle = light; x.fillRect(sx - 4, sy - 6, sw + 8, sh + 6); x.fillStyle = '#2a333d'; x.fillRect(sx, sy, sw, sh);
-        x.fillStyle = 'rgba(160,190,215,.28)'; x.fillRect(sx, sy, sw, sh * 0.45); x.fillStyle = light; x.fillRect(cx - 2, sy, 4, sh); continue;
-      }
-      const wx = cx - ww / 2, wy = y0 + Math.round(flH * 0.2);
-      if (f.decor >= 1) { x.fillStyle = light; x.fillRect(wx - 6, wy - 6, ww + 12, wh + 12); }                // apvadas
-      if (f.decor >= 2) { x.fillStyle = light; x.beginPath(); x.moveTo(wx - 10, wy - 10); x.lineTo(cx, wy - 24); x.lineTo(wx + ww + 10, wy - 10); x.fill(); x.fillStyle = dark; x.fillRect(wx - 10, wy - 10, ww + 20, 2); }
-      x.fillStyle = '#26303b';
-      if (f.arch) { x.beginPath(); x.moveTo(wx, wy + wh); x.lineTo(wx, wy + ww / 2); x.arc(cx, wy + ww / 2, ww / 2, Math.PI, 0); x.lineTo(wx + ww, wy + wh); x.fill(); }
-      else x.fillRect(wx, wy, ww, wh);
-      const gl = x.createLinearGradient(wx, wy, wx + ww, wy + wh); gl.addColorStop(0, 'rgba(175,200,225,.35)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gl; x.fillRect(wx, wy, ww, wh);
-      x.fillStyle = 'rgba(235,232,225,.9)'; x.fillRect(cx - 2, wy + (f.arch ? ww / 2 : 0), 4, wh - (f.arch ? ww / 2 : 0)); x.fillRect(wx, wy + wh * 0.34, ww, 3);
-      x.fillStyle = light; x.fillRect(wx - 8, wy + wh + 2, ww + 16, 6);                                      // palangė
-    }
-  }
-  if (f.cornice) { x.fillStyle = light; x.fillRect(0, 0, c.width, 14); x.fillStyle = dark; x.fillRect(0, 14, c.width, 4); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
-}
+// ---- stilizuoti fasadai visoms sienoms (scripts/fasadai-visi.py): langai, vitrinos, karnizai, juostos ir piliastrai
+// piešiami šešėliuotoje (shader) iš kiekvienos sienos parametrų – ryškūs iš arti, be paveikslėlių; prie Rotušės aikštės
+// parametrai paimti iš Mapillary nuotraukų (CC BY-SA 4.0), kitur – pagal paskirtį ir aukštį ----
 const facadeGroup = new THREE.Group(); scene.add(facadeGroup);
 try {
-  const fj = await fetch(D + 'fasadai-param.json').then(r => r.ok ? r.json() : null);
-  for (const q of fj?.walls || []) {
-    const o = 0.1, zp = q.zp, m = zp.length, zt = Math.max(...zp), span = zt - q.z0, P_ = [], UV_ = [];
-    const pt = f => [q.a[0] + (q.b[0] - q.a[0]) * f + q.n[0] * o, -(q.a[1] + (q.b[1] - q.a[1]) * f + q.n[1] * o)];
+  const fj = await fetch(D + 'fasadai-visi.json').then(r => r.ok ? r.json() : null);
+  const POS = [], UVM = [], COL = [], A4 = [], B4 = [], C1 = [];
+  for (const w of fj?.w || []) {
+    const [ax, ay, bx, by, nx, ny, z0, zp, rgb, brick, cols, floors, ww, wh, arch, shop, decor, corn] = w;
+    const L = Math.hypot(bx - ax, by - ay), zt = Math.max(...zp), H = zt - z0, bay = L / Math.max(1, cols), fh = H / Math.max(1, floors), m = zp.length, o = 0.1;
+    const pt = f => [ax + (bx - ax) * f + nx * o, -(ay + (by - ay) * f + ny * o)];
     for (let i = 0; i < m - 1; i++) {
-      const f0 = i / (m - 1), f1 = (i + 1) / (m - 1), [x0, z0] = pt(f0), [x1, z1] = pt(f1), t0 = zp[i], t1 = zp[i + 1], y0 = q.z0;
-      const vv = t => (t - q.z0) / span;
-      P_.push(x0, y0, z0, x1, y0, z1, x1, t1, z1, x0, y0, z0, x1, t1, z1, x0, t0, z0);
-      UV_.push(f0, 0, f1, 0, f1, vv(t1), f0, 0, f1, vv(t1), f0, vv(t0));
+      const f0 = i / (m - 1), f1 = (i + 1) / (m - 1), [x0, q0] = pt(f0), [x1, q1] = pt(f1), t0 = zp[i], t1 = zp[i + 1];
+      const V = [[x0, z0, q0, f0 * L, 0], [x1, z0, q1, f1 * L, 0], [x1, t1, q1, f1 * L, t1 - z0], [x0, z0, q0, f0 * L, 0], [x1, t1, q1, f1 * L, t1 - z0], [x0, t0, q0, f0 * L, t0 - z0]];
+      for (const v of V) { POS.push(v[0], v[1], v[2]); UVM.push(v[3], v[4]); COL.push(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255); A4.push(bay, fh, ww, wh); B4.push(arch, shop, decor, corn ? H : -1); C1.push(brick); }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P_), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(UV_), 2)); g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: paintFacade(q), roughness: 0.88, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    mesh.receiveShadow = true; facadeGroup.add(mesh);
   }
-  if (fj?.walls?.length) document.getElementById('attr').insertAdjacentHTML('beforeend', ' · fasadų spalvos ir langai pagal Mapillary nuotraukas (CC BY-SA 4.0)');
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(POS, 3)); g.setAttribute('uvm', new THREE.Float32BufferAttribute(UVM, 2));
+  g.setAttribute('acol', new THREE.Float32BufferAttribute(COL, 3)); g.setAttribute('aa', new THREE.Float32BufferAttribute(A4, 4));
+  g.setAttribute('ab', new THREE.Float32BufferAttribute(B4, 4)); g.setAttribute('ac', new THREE.Float32BufferAttribute(C1, 1));
+  g.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec2 uvm; attribute vec3 acol; attribute vec4 aa; attribute vec4 ab; attribute float ac;
+      varying vec2 vUm; varying vec3 vCol; varying vec4 vA; varying vec4 vB; varying float vBr;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vUm = uvm; vCol = acol; vA = aa; vB = ab; vBr = ac;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec2 vUm; varying vec3 vCol; varying vec4 vA; varying vec4 vB; varying float vBr;
+      float box(vec2 p, vec2 lo, vec2 hi) { return step(lo.x, p.x) * step(p.x, hi.x) * step(lo.y, p.y) * step(p.y, hi.y); }`)
+      .replace('#include <map_fragment>', `
+      float u = vUm.x, v = vUm.y, bay = vA.x, fh = vA.y, ww = vA.z, wh = vA.w;
+      float arch = vB.x, shop = vB.y, decor = vB.z, top = vB.w;
+      vec3 base = vCol, white = vec3(0.96, 0.95, 0.91), glass = vec3(0.17, 0.21, 0.27);
+      vec3 col = base;
+      if (vBr > 0.5) { float row = floor(v / 0.28); float bx = fract(u / 0.6 + mod(row, 2.0) * 0.5); if (fract(v / 0.28) < 0.12 || bx < 0.04) col *= 0.82; }
+      float fl = floor(v / fh); vec2 c = vec2(fract(u / bay), fract(v / fh));
+      // piliastrai ir rustika
+      if (decor > 1.5 && fl >= 1.0 && (c.x < 0.06 || c.x > 0.94)) col = mix(base, white, 0.55);
+      if (decor > 1.5 && fl < 1.0 && fract(v / 0.45) < 0.08) col *= 0.88;
+      // tarpaukštinė juosta
+      if (decor > 0.5 && fl >= 1.0 && c.y < 0.05) col = white;
+      // langai (ne aukščiau karnizo)
+      float hasRoom = (top < 0.0 || v < top - 0.7) ? 1.0 : 0.0;
+      if (hasRoom > 0.5) {
+        vec2 lo, hi;
+        if (shop > 0.5 && fl < 1.0) { lo = vec2(0.12, 0.06); hi = vec2(0.88, 0.80); }
+        else { lo = vec2(0.5 - ww / 2.0, 0.24); hi = vec2(0.5 + ww / 2.0, 0.24 + wh); }
+        float fw = 0.07 / bay, fhh = 0.07 / fh;                        // rėmas 7 cm
+        float inW = box(c, lo, hi), inF = box(c, lo - vec2(fw, fhh), hi + vec2(fw, fhh));
+        if (arch > 0.5 && !(shop > 0.5 && fl < 1.0)) {                  // arkinis viršus
+          float r = (hi.x - lo.x) / 2.0, ycen = hi.y - r * bay / fh;
+          vec2 d = vec2((c.x - 0.5) * bay, (c.y - ycen) * fh);
+          if (c.y > ycen) { inW = step(length(d), r * bay) * step(lo.y, c.y); inF = step(length(d), r * bay + 0.07); }
+        }
+        if (decor > 0.5) { float sill = box(c, vec2(lo.x - 1.5 * fw, lo.y - 3.0 * fhh), vec2(hi.x + 1.5 * fw, lo.y - fhh)); col = mix(col, white, sill); }
+        if (decor > 1.5) { float ped = box(c, vec2(lo.x - 2.0 * fw, hi.y + 1.5 * fhh), vec2(hi.x + 2.0 * fw, hi.y + 3.5 * fhh)); col = mix(col, white, ped); }
+        col = mix(col, white, inF);
+        vec3 gl = glass + vec3(0.10, 0.12, 0.14) * (1.0 - (c.y - lo.y) / max(0.01, hi.y - lo.y));
+        float mull = step(abs(c.x - 0.5) * bay, 0.03) + step(abs(c.y - (lo.y + (hi.y - lo.y) * 0.32)) * fh, 0.03);
+        col = mix(col, mix(gl, white, clamp(mull, 0.0, 1.0)), inW);
+      }
+      // karnizas po stogu
+      if (top > 0.0 && v > top - 0.45) col = white;
+      if (top > 0.0 && v > top - 0.55 && v <= top - 0.45) col *= 0.75;
+      diffuseColor.rgb = pow(col, vec3(2.2));`);
+  };
+  const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; facadeGroup.add(mesh);
+  if (fj?.w?.length) document.getElementById('attr').insertAdjacentHTML('beforeend', ' · prie Rotušės aikštės fasadų spalvos ir langai – pagal Mapillary nuotraukas (CC BY-SA 4.0)');
 } catch (e) { console.warn('fasadai', e); }
 
 // ---- medžiai (LiDAR viršūnės: aukštis, lajos spindulys) ----
 const treeGroup = new THREE.Group(); scene.add(treeGroup);
 {
   const T = new Float32Array(trb), n = T.length / 5;
-  const crownG = new THREE.IcosahedronGeometry(1, 3);
+  const crownG = new THREE.IcosahedronGeometry(1, 1);
   { const p = crownG.attributes.position; for (let i = 0; i < p.count; i++) { const s = 1 + (Math.sin(p.getX(i) * 9.1 + p.getY(i) * 6.3) * 0.09 + Math.cos(p.getZ(i) * 8.7 + p.getX(i) * 3.1) * 0.08 + Math.sin(p.getY(i) * 13.0) * 0.05); p.setXYZ(i, p.getX(i) * s, p.getY(i) * s, p.getZ(i) * s); } crownG.computeVertexNormals(); }
   const trunkG = new THREE.CylinderGeometry(0.18, 0.28, 1, 6); trunkG.translate(0, 0.5, 0);
-  const crowns = new THREE.InstancedMesh(crownG, new THREE.MeshStandardMaterial({ roughness: 0.92 }), n);
+  const crowns = new THREE.InstancedMesh(crownG, new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true }), n);
   const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 1 }), n);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3(), C = new THREE.Color();
   for (let i = 0; i < n; i++) {
@@ -360,7 +379,7 @@ const treeGroup = new THREE.Group(); scene.add(treeGroup);
     Q.setFromAxisAngle(V.set(0, 1, 0), (i * 2.399) % 6.283);
     M.compose(V.set(x, y + h - ch / 2, z), Q, S.set(r, ch / 2, r)); crowns.setMatrixAt(i, M);
     M.compose(V.set(x, y, z), Q, S.set(1, h - ch * 0.7, 1)); trunks.setMatrixAt(i, M);
-    C.setHSL(0.24 + ((i * 0.618) % 1) * 0.07, 0.38 + ((i * 0.37) % 1) * 0.15, 0.2 + ((i * 0.73) % 1) * 0.08); crowns.setColorAt(i, C);
+    C.setHSL(0.25 + ((i * 0.618) % 1) * 0.05, 0.42 + ((i * 0.37) % 1) * 0.12, 0.32 + ((i * 0.73) % 1) * 0.08); crowns.setColorAt(i, C);
   }
   for (const m of [crowns, trunks]) { m.castShadow = true; m.receiveShadow = true; treeGroup.add(m); }
 }
