@@ -248,7 +248,7 @@ SVC = {
 }
 import datetime
 TODAY = datetime.date.today().isoformat()
-ist = []
+ist, recent = [], []
 for f in load('us:US.GovernmentalService'):
     p = f['properties']
     k = SVC.get((p.get('servicetype_href') or '').rsplit('/', 1)[-1])
@@ -257,11 +257,24 @@ for f in load('us:US.GovernmentalService'):
     # ŠMIR laiko ir uždarytas / reorganizuotas įstaigas – jų veikla baigta (endlifespanversion praeityje)
     end = p.get('endlifespanversion')
     if end and end[:10] <= TODAY:
+        # 2024–2026 m. daug mokyklų ikimokyklinio ugdymo skyrių išregistruota kaip atskiri padaliniai, bet ugdymas tęsiamas mokykloje –
+        # tokius darželius paliekame su pastaba (jei šalia nėra kito veikiančio darželio – tikrinama žemiau)
+        if k == 'dar' and end[:4] >= '2024':
+            recent.append((f, end[:4]))
         continue
     n = (p.get('name') or '').strip()
     if re.fullmatch(r'[0-9a-f-]{30,}', n):
         n = ''
     ist.append(F(point(f['geometry']), k=k, n=n))
+import math
+_dar = [x['geometry']['coordinates'] for x in ist if x['properties']['k'] == 'dar']
+for f, y in recent:
+    g = point(f['geometry']); x0, y0 = g['coordinates']
+    if any(math.hypot((x0 - a) * 63000, (y0 - b) * 111000) < 150 for a, b in _dar):
+        continue
+    n = (f['properties'].get('name') or '').strip()
+    ist.append(F(g, k='dar', n=n + f' – {y} m. išregistruotas kaip atskiras padalinys; ugdymas gali vykti toliau mokykloje (pasitikslinkite)'))
+    _dar.append([x0, y0])
 save('istaigos', ist)
 
 # ---------- eismo įvykiai ----------
