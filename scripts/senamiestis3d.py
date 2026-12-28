@@ -5,7 +5,7 @@ reljefas – DTM, medžiai – LiDAR augmenijos viršūnės (aukštis, lajos spi
 Įvestis: ../lt-zemelapis-lidar/lapai/<lapas>/{dtm,dsm}.tif, grpk.geojson, pastatai.json, medziai.json (scripts/lidar.py apdoroti).
 Išvestis: <katalogas>/{reljefas.bin, pastatai.bin, medziai.bin, ortofoto.jpg, meta.json} – vietinės koordinatės metrais
 (x į rytus, y aukštyn, z į pietus; pradžia – ploto centras, aukštis nuo jūros lygio).
-Naudojimas: python3 scripts/senamiestis3d.py <išvesties katalogas>"""
+Naudojimas: python3 scripts/senamiestis3d.py <išvesties katalogas> [RC pastatų taškai (bu:BU.Building_point) GeoJSON, LKS94]"""
 import json, os, sys, glob, urllib.request
 import numpy as np, rasterio
 from rasterio.merge import merge
@@ -14,6 +14,7 @@ from scipy import ndimage
 from scipy.spatial import Delaunay
 from shapely.geometry import shape, Polygon, MultiPolygon, Point
 from shapely import prepared
+import shapely
 
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
 WORK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '..', 'lt-zemelapis-lidar')
@@ -69,10 +70,16 @@ for s in SHEETS:
     for f in json.load(open(os.path.join(L(s), 'grpk.geojson')))['features']:
         feats.setdefault(f['properties']['localid'], f)
 box = Polygon([(X0, Y0), (X1, Y0), (X1, Y1), (X0, Y1)])
-P, N, C, I = [], [], [], []   # pozicijos, normalės nustatomos naršyklėje; C – [pastato atsitiktinis sk., dalis: 0 siena / 1 stogas, sienos u, aukštis virš žemės]
-nv = 0; nb = 0
+P, C, I = [], [], []   # C – [atsitiktinis sk., dalis (0 siena, 1 stogas, 2 smailė), sienos u, aukštis virš žemės, stilius, aukšto aukštis]
+nv = 0; nb = 0; ntow = 0
 rng = np.random.default_rng(7)
 GRID = 1.5
+# stiliai: 0 gyvenamasis, 1 visuomeninis (didesni langai), 2 bažnyčia (aukšti arkiniai langai), 3 ūkinis/pramoninis, 4 bokštas
+USE = {'Religious': 2, 'Administrative': 1, 'Science': 1, 'Culture': 1, 'Medical treatment': 1, 'Hotels': 1, 'Trade': 1,
+       'Catering': 1, 'Services': 1, 'Various social groups': 1, 'Production, industry': 3, 'Warehousing': 3, 'Garages': 3,
+       'Other auxiliary': 3, 'Auxiliary farm': 3}
+BPT = [(f['geometry']['coordinates'], f['properties'].get('currentuse_title')) for f in json.load(open(sys.argv[2]))['features']] if len(sys.argv) > 2 else []
+DSMr = ndimage.maximum_filter(DSM, 3)   # bokštų viršūnėms – be glotninimo
 
 
 def add(pts, attrs, tris):
@@ -80,6 +87,32 @@ def add(pts, attrs, tris):
     P.append(pts); C.append(attrs); I.append(tris + nv); nv += len(pts)
 
 
+def attrs(n, seed, part, u, h, style, fh):
+    return np.stack([np.full(n, seed), np.full(n, part), u, h, np.full(n, style), np.full(n, fh)], 1).astype('float32')
+
+
+def walls(rc, zb, zt, seed, style, fh, z0):
+    """Sienų juosta palei žiedą rc (n×2) nuo zb iki zt (n reikšmių arba viena)."""
+    n = len(rc); zt = np.broadcast_to(np.asarray(zt, dtype='float64'), (n,))
+    bx = np.vstack([rc, rc[:1]]); zz = np.concatenate([zt, zt[:1]])
+    u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(bx, axis=0), axis=1))])
+    pts = np.vstack([loc(bx[:, 0], bx[:, 1], np.full(n + 1, zb)), loc(bx[:, 0], bx[:, 1], zz)])
+    hh = np.concatenate([np.full(n + 1, zb - z0), zz - z0])
+    m = n + 1; ccw = Polygon(rc).exterior.is_ccw; tt = []
+    for a in range(n):
+        b2, c2, d2 = a + 1, a + m, a + 1 + m
+        tt += ([a, b2, d2], [a, d2, c2]) if not ccw else ([a, d2, b2], [a, c2, d2])
+    add(pts, attrs(2 * m, seed, 0, np.concatenate([u, u]), hh, style, fh), np.array(tt, dtype='uint32'))
+
+
+def floors(hgt, style):
+    if style == 2: return max(4.0, min(12.7, hgt))          # bažnyčia – viena aukšta langų eilė
+    if style == 3: return max(3.0, min(6.0, hgt))
+    n = max(1, round(hgt / (3.9 if style == 1 else 3.5)))
+    return max(2.6, min(6.0, hgt / n))
+
+
+from rasterio.features import rasterize
 for lid, f in feats.items():
     g = shape(f['geometry']).buffer(0)
     if not g.intersects(box) or g.area < 12: continue
@@ -87,6 +120,9 @@ for lid, f in feats.items():
     polys = list(g.geoms) if isinstance(g, MultiPolygon) else [g]
     pi = info.get(lid, {})
     seed = rng.random()
+    style = 0
+    for (x, y), use in BPT:
+        if g.contains(Point(x, y)): style = USE.get(use, 0); break
     for poly in polys:
         if poly.area < 8 or not isinstance(poly, Polygon): continue
         poly = poly.simplify(0.25)
@@ -94,7 +130,6 @@ for lid, f in feats.items():
         inner = poly.buffer(-0.7)
         if inner.is_empty: inner = poly.buffer(-0.3)
         if inner.is_empty: continue
-        # stogo taškai: kontūras (tankinamas kas 1 m) + vidinis tinklelis
         rings = [poly.exterior] + list(poly.interiors)
         bpts = []
         for ring in rings:
@@ -106,16 +141,43 @@ for lid, f in feats.items():
         pp = prepared.prep(poly.buffer(-0.4))
         ipts = ipts[[pp.contains(Point(p)) for p in ipts]] if len(ipts) else ipts.reshape(0, 2)
         allp = np.vstack([bpts, ipts]) if len(ipts) else bpts
-        # aukštis: vidiniai taškai – DSM; kraštas – DSM šiek tiek į vidų (kad nekristų į žemę)
         zi = sample(DSMs, allp[:, 0], allp[:, 1])
         ctr = np.array(inner.representative_point().coords[0])
         vec = ctr - bpts; vec /= np.maximum(np.linalg.norm(vec, axis=1, keepdims=True), 1e-6)
         q = bpts + vec * 0.8
-        top = pi.get('zt') or float(np.nanpercentile(zi, 99))
-        # karnizas: žemiausia stogo dalis (15-as procentilis viduje), ne žemiau 2,5 m – sienos ištisinės iki jo,
-        # stogas niekur nenusileidžia žemiau karnizo (taip nebelieka skylių tarp sienų ir stogo)
         zin = zi[len(bpts):] if len(allp) > len(bpts) + 3 else sample(DSMs, q[:, 0], q[:, 1])
+        top = float(np.percentile(zin, 99.5)) if len(zin) else (pi.get('zt') or z0 + 6)
         eave = max(z0 + 2.5, min(float(np.percentile(zin, 15)), top - 0.5))
+        # ---- bokštai: aukštos siauros vietos pastato viduje → atskira prizmė su smaile ----
+        towers = []
+        r0, c0 = rowcol(TR, mx, My); r1, c1 = rowcol(TR, Mx, my)
+        r0, c0 = max(0, r0 - 1), max(0, c0 - 1); r1, c1 = min(H - 1, r1 + 1), min(W - 1, c1 + 1)
+        if r1 > r0 + 2 and c1 > c0 + 2:
+            sub = DSMr[r0:r1 + 1, c0:c1 + 1]
+            wtr = rasterio.windows.transform(rasterio.windows.Window(c0, r0, c1 - c0 + 1, r1 - r0 + 1), TR)
+            msk = rasterize([poly.buffer(-0.3)], out_shape=sub.shape, transform=wtr).astype(bool)
+            body = np.percentile(sub[msk], 80) if msk.sum() > 20 else top
+            hi = msk & (sub > max(eave + 9, body + 7))
+            lab, nl = ndimage.label(hi)
+            for k in range(1, nl + 1):
+                cells = np.argwhere(lab == k); area = len(cells) * 0.25
+                if area < 5 or area > 420 or area > 0.45 * poly.area: continue
+                xs = wtr.c + (cells[:, 1] + .5) * wtr.a; ys = wtr.f + (cells[:, 0] + .5) * wtr.e
+                hull = shapely.MultiPoint(np.stack([xs, ys], 1)).convex_hull.buffer(0.6, join_style=2)
+                rect = hull.minimum_rotated_rectangle
+                fp = (rect if rect.area < hull.area * 1.35 else hull.simplify(0.4)).intersection(poly)
+                if fp.is_empty or not isinstance(fp, Polygon): continue
+                ttop = float(sub[lab == k].max())
+                spire = float(np.clip(1.3 * np.sqrt(fp.area), 3, 0.45 * (ttop - z0)))
+                towers.append((fp, ttop - spire, ttop))
+        if towers:
+            # stogas be bokštų: viršus ribojamas aukščiausia ne bokšto dalimi
+            tmask = np.zeros(len(allp), bool)
+            for fp, _, _ in towers:
+                tp = prepared.prep(fp.buffer(1.0)); tmask |= np.array([tp.contains(Point(p)) for p in allp])
+            rest = zi[~tmask][len(bpts):] if (~tmask).sum() > len(bpts) else zin
+            cap = float(np.percentile(rest, 99)) + 0.3 if len(rest) else top
+            zi = np.minimum(zi, cap); top = cap
         zi = np.clip(zi, eave, top + 0.5)
         zi[:len(bpts)] = eave
         if len(allp) < 3: continue
@@ -128,42 +190,36 @@ for lid, f in feats.items():
         keep = np.array([pp.contains(Point(c)) or poly.contains(Point(c)) for c in cen])
         t = t[keep]
         if not len(t): continue
-        # orientacija – normalė aukštyn (y aukštyn, z į pietus => xy plokštumoje laikrodžio rodyklės kryptis atvirkščiai)
         v = allp[t]
         cr = (v[:, 1, 0] - v[:, 0, 0]) * (v[:, 2, 1] - v[:, 0, 1]) - (v[:, 1, 1] - v[:, 0, 1]) * (v[:, 2, 0] - v[:, 0, 0])
         t[cr < 0] = t[cr < 0][:, [0, 2, 1]]
-        rp = loc(allp[:, 0], allp[:, 1], zi)
-        add(rp, np.stack([np.full(len(rp), seed), np.ones(len(rp)), np.zeros(len(rp)), zi - z0], 1).astype('float32'), t.astype('uint32'))
-        # sienos: kiekvienai kontūro atkarpai – keturkampis nuo z0 iki stogo krašto
-        k = 0
+        fh = floors(eave - z0, style)
+        add(loc(allp[:, 0], allp[:, 1], zi), attrs(len(allp), seed, 1, np.zeros(len(allp)), zi - z0, style, fh), t.astype('uint32'))
         for ring in rings:
-            rc = np.array(ring.segmentize(1.0).coords)[:-1]; n = len(rc)
-            zz = zi[k:k + n]; k += n
-            u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.vstack([rc, rc[:1]]), axis=0), axis=1))])
-            j = np.arange(n); j2 = (j + 1) % n
-            bx = np.vstack([rc, rc[:1]])
-            top_p = loc(bx[:, 0], bx[:, 1], np.concatenate([zz, zz[:1]]))
-            bot_p = loc(bx[:, 0], bx[:, 1], np.full(n + 1, z0 - 1.0))
-            pts = np.vstack([bot_p, top_p])
-            hh = np.concatenate([np.full(n + 1, -1.0), np.concatenate([zz, zz[:1]]) - z0])
-            at = np.stack([np.full(2 * (n + 1), seed), np.zeros(2 * (n + 1)), np.concatenate([u, u]), hh], 1).astype('float32')
-            ring_ccw = Polygon(rc).exterior.is_ccw
-            m = n + 1
-            tt = []
-            for a in range(n):
-                b2, c2, d2 = a + 1, a + m, a + 1 + m
-                tt += ([a, b2, d2], [a, d2, c2]) if not ring_ccw else ([a, d2, b2], [a, c2, d2])
-            add(pts, at, np.array(tt, dtype='uint32'))
+            rc = np.array(ring.segmentize(1.0).coords)[:-1]
+            walls(rc, z0 - 1.0, eave, seed, style, fh, z0)
+        # bokštai: sienos iki smailės pradžios + piramidinė smailė
+        for fp, shaft, ttop in towers:
+            rc = np.array(fp.exterior.coords)[:-1]
+            walls(rc, z0 - 1.0, shaft, seed, 4, 4.0 if style != 2 else 6.0, z0)
+            cx, cy = fp.centroid.x, fp.centroid.y; n = len(rc)
+            pts = np.vstack([loc(rc[:, 0], rc[:, 1], np.full(n, shaft)), loc([cx], [cy], [ttop])])
+            ccw = Polygon(rc).exterior.is_ccw
+            tt = np.array([[a, (a + 1) % n, n] if ccw else [a, n, (a + 1) % n] for a in range(n)], dtype='uint32')
+            # stogelis ant prizmės (kad nebūtų skylės, jei smailė siauresnė)
+            add(pts, attrs(n + 1, seed, 2, np.zeros(n + 1), np.r_[np.full(n, shaft), ttop] - z0, 4, 4.0), tt)
+            ntow += 1
         nb += 1
 
 Pa = np.vstack(P); Ca = np.vstack(C); Ia = np.vstack(I).astype('uint32')
-# suspausta: padėtis Int16 (x, z – 5 cm, y – 2 cm), atsitiktinis sk. ir dalis Uint8, sienos u ir aukštis Int16; indeksai Uint32
+# suspausta: padėtis Int16 (x, z – 5 cm, y – 2 cm); Uint8: atsitiktinis sk., dalis, stilius, aukšto aukštis (×20); Int16: sienos u, aukštis
 qp = np.stack([np.round(Pa[:, 0] * 20), np.round(Pa[:, 1] * 50), np.round(Pa[:, 2] * 20)], 1).astype('int16')
-q8 = np.stack([np.round(Ca[:, 0] * 255), Ca[:, 1]], 1).astype('uint8')
+q8 = np.stack([np.round(Ca[:, 0] * 255), Ca[:, 1], Ca[:, 4], np.clip(np.round(Ca[:, 5] * 20), 0, 255)], 1).astype('uint8')
 q16 = np.stack([np.clip(np.round(Ca[:, 2] * 20), -32767, 32767), np.clip(np.round(Ca[:, 3] * 50), -32767, 32767)], 1).astype('int16')
 pad = lambda b: b + b'\0' * (-len(b) % 4)
 with open(os.path.join(OUT, 'pastatai.bin'), 'wb') as f:
     f.write(pad(qp.tobytes())); f.write(pad(q8.tobytes())); f.write(pad(q16.tobytes())); f.write(Ia.tobytes())
+print('bokštų', ntow)
 bld = {'v': len(Pa), 'i': Ia.size, 'n': nb}
 print('pastatai', bld)
 
