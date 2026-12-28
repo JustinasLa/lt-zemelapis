@@ -32,7 +32,7 @@ def mosaic(name):
 DTM, TR = mosaic('dtm.tif'); DSM, _ = mosaic('dsm.tif')
 DTM = np.where(np.isnan(DTM), np.nanmedian(DTM), DTM)
 DSM = np.where(np.isnan(DSM), DTM, DSM)
-DSMs = ndimage.median_filter(DSM, 3)          # be pavienių triukšmo taškų, kraigai lieka
+DSMs = ndimage.median_filter(DSM, 5)          # be pavienių triukšmo taškų ir medžių šakų virš stogų, kraigai lieka
 H, W = DTM.shape
 print('rastras', W, H)
 
@@ -111,9 +111,13 @@ for lid, f in feats.items():
         ctr = np.array(inner.representative_point().coords[0])
         vec = ctr - bpts; vec /= np.maximum(np.linalg.norm(vec, axis=1, keepdims=True), 1e-6)
         q = bpts + vec * 0.8
-        zi[:len(bpts)] = sample(DSMs, q[:, 0], q[:, 1])
         top = pi.get('zt') or float(np.nanpercentile(zi, 99))
-        zi = np.clip(zi, z0 + 2.0, top + 0.5)
+        # karnizas: žemiausia stogo dalis (15-as procentilis viduje), ne žemiau 2,5 m – sienos ištisinės iki jo,
+        # stogas niekur nenusileidžia žemiau karnizo (taip nebelieka skylių tarp sienų ir stogo)
+        zin = zi[len(bpts):] if len(allp) > len(bpts) + 3 else sample(DSMs, q[:, 0], q[:, 1])
+        eave = max(z0 + 2.5, min(float(np.percentile(zin, 15)), top - 0.5))
+        zi = np.clip(zi, eave, top + 0.5)
+        zi[:len(bpts)] = eave
         if len(allp) < 3: continue
         try:
             dl = Delaunay(allp)
