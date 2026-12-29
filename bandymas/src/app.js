@@ -50,6 +50,33 @@ let overrides = ls.get('ltz-overrides', {});
 const pm = new pmtiles.Protocol();
 maplibregl.addProtocol('pmtiles', pm.tile);
 
+// Be WebGL žemėlapis nepasileidžia, o tada sustotų ir visa programa (tuščias fonas, meniu nereaguoja).
+// Todėl patikriname iš anksto ir parodome aiškų paaiškinimą, kaip tai sutvarkyti.
+function showNoWebGL() {
+  if (document.getElementById('noGL')) return;
+  const ua = navigator.userAgent;
+  const how = /Edg\//.test(ua)
+    ? 'Edge: <b>Nustatymai → Sistema ir našumas</b> → įjunk <b>„Naudoti grafikos spartinimą, kai jis pasiekiamas“</b> ir paspausk „Paleisti iš naujo“.'
+    : /Firefox\//.test(ua)
+      ? 'Firefox: <b>Nustatymai → Bendrosios → Našumas</b> → nuimk „Naudoti rekomenduojamas našumo nuostatas“ ir pažymėk <b>„Naudoti aparatinį spartinimą, kai įmanoma“</b>, tada perkrauk naršyklę.'
+      : /Chrome\//.test(ua)
+        ? 'Chrome: <b>Nustatymai → Sistema</b> → įjunk <b>„Naudoti grafikos spartinimą, kai įmanoma“</b> ir paspausk „Paleisti iš naujo“.'
+        : 'Naršyklės nustatymuose įjunk <b>grafikos (aparatinį) spartinimą</b> ir perkrauk naršyklę.';
+  const d = document.createElement('div'); d.id = 'noGL'; d.setAttribute('role', 'alert');
+  d.innerHTML = `<div class="nogl-box"><h2>Žemėlapis negali pasileisti</h2>
+    <p>Tavo naršyklėje išjungta <b>WebGL</b> grafika – be jos interaktyvūs žemėlapiai neveikia.</p>
+    <p>${how}</p>
+    <p>Jei nepadeda – atnaujink naršyklę arba atidaryk žemėlapį kita naršykle (Chrome, Edge, Firefox, Safari). Kartais WebGL išjungia ir pasenusios vaizdo plokštės tvarkyklės.</p>
+    <button type="button" onclick="location.reload()">Bandyti dar kartą</button></div>`;
+  document.body.append(d);
+}
+addEventListener('error', e => { if (/webgl/i.test(String(e.message || e.error?.message || ''))) showNoWebGL(); });
+(() => {
+  let ok = false;
+  try { const c = document.createElement('canvas'); ok = !!(c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) {}
+  if (!ok) { showNoWebGL(); throw new Error('WebGL nepasiekiamas'); }
+})();
+
 const map = new maplibregl.Map({
   container: 'map',
   // užrašų šriftas (Noto Sans, OFL) – savame serveryje, su lietuviškomis raidėmis

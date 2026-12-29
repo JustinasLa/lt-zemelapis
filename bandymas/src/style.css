@@ -1023,3 +1023,10 @@ details.src-more[open]>summary{margin-bottom:4px}
   .maplibregl-ctrl-group button{width:36px;height:36px}
   details.geo-grp > summary{min-height:36px;display:flex;align-items:center}
 }
+
+/* be WebGL */
+#noGL{position:fixed;inset:var(--barh,48px) 0 0 0;z-index:80;display:grid;place-items:center;background:rgba(235,231,224,.96);padding:16px}
+#noGL .nogl-box{max-width:520px;background:#fff;color:#222;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:20px 22px;font-size:15px;line-height:1.5}
+#noGL h2{margin:0 0 10px;font-size:20px}
+#noGL p{margin:0 0 10px}
+#noGL button{margin-top:4px;border:0;border-radius:999px;background:var(--accent,#5b6cff);color:#fff;font:inherit;font-weight:600;padding:9px 18px;cursor:pointer}
