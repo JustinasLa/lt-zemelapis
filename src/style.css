@@ -1030,3 +1030,20 @@ details.src-more[open]>summary{margin-bottom:4px}
 #noGL h2{margin:0 0 10px;font-size:20px}
 #noGL p{margin:0 0 10px}
 #noGL button{margin-top:4px;border:0;border-radius:999px;background:var(--accent,#5b6cff);color:#fff;font:inherit;font-weight:600;padding:9px 18px;cursor:pointer}
+/* ortofoto pagal metus */
+#ortBar{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;z-index:6;background:var(--bg);color:var(--ink);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:8px 10px;max-width:calc(100% - 24px);font-size:13px}
+#ortBar .ort-row{display:flex;align-items:center;gap:8px;margin:2px 0}
+#ortBar .ort-row > b{flex:none;font-size:12px;opacity:.75;min-width:58px}
+#ortBar .ort-chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+#ortBar .ort-chips button{flex:none;border:1px solid var(--line,#555);background:transparent;color:inherit;border-radius:999px;padding:3px 9px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+#ortBar .ort-chips button.on{background:var(--accent,#f2b705);border-color:var(--accent,#f2b705);color:#111;font-weight:600}
+#ortBar .ort-x{flex:none;margin-left:auto;border:0;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
+#ortBar .ort-foot{justify-content:space-between;font-size:12px}
+#ortBar .ort-note{opacity:.7}
+#ortCmp{position:absolute;inset:0;z-index:1;pointer-events:none}
+#ortDiv{position:absolute;top:0;bottom:0;width:0;z-index:4;border-left:3px solid #fff;box-shadow:0 0 8px rgba(0,0,0,.5);cursor:ew-resize;touch-action:none}
+#ortDiv .ort-grip{position:absolute;top:50%;left:-19px;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:#fff;color:#222;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#ortDiv::before{content:"";position:absolute;top:0;bottom:0;left:-14px;width:28px}
+.ort-lab{position:absolute;top:10px;z-index:4;background:rgba(0,0,0,.65);color:#fff;font-weight:600;font-size:13px;padding:3px 9px;border-radius:6px;pointer-events:none}
+.ort-lab-l{left:10px}.ort-lab-r{right:60px}
+@media (max-width:600px){#ortBar{bottom:auto;top:8px;left:8px;right:54px;transform:none;max-width:none}#ortBar .ort-row > b{min-width:0}.ort-lab{top:auto;bottom:12px}}
