@@ -19,7 +19,7 @@
   const ep = k => EPOCHS.find(e => e.k === k);
 
   function beforeId() {
-    const L = map.getStyle().layers; const i = L.findIndex(l => l.type !== 'raster' && l.type !== 'background' && l.type !== 'hillshade');
+    const L = map.getStyle().layers; const i = L.findIndex(l => !['raster', 'background', 'hillshade', 'color-relief'].includes(l.type));
     return i >= 0 ? L[i].id : undefined;
   }
   function setMain() {
@@ -29,11 +29,14 @@
     map.addSource('ortm', { type: 'raster', tiles: tiles(ep(cur)), tileSize: 512, minzoom: 7, maxzoom: 19, attribution: ATTR });
     map.addLayer({ id: 'ortm', type: 'raster', source: 'ortm', minzoom: 7, paint: { 'raster-fade-duration': 0 } }, beforeId());
   }
-  function sync() { if (cmp) cmp.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }); }
+  // sinchroniškai tame pačiame kadre – kitaip dešinė pusė atsilieka per kadrą ir „dreba“
+  function sync() { if (!cmp) return; cmp.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }); try { cmp.redraw(); } catch {} }
   function clip() {
     const box = document.getElementById('ortCmp'), w = map.getContainer().clientWidth, x = Math.round(w * split);
     if (box) box.style.clipPath = `inset(0 0 0 ${x}px)`;
     const h = document.getElementById('ortDiv'); if (h) h.style.left = x + 'px';
+    const host = map.getContainer(), L = host.querySelector('.ort-lab-l'), R = host.querySelector('.ort-lab-r');
+    if (L) L.style.right = (w - x + 10) + 'px'; if (R) R.style.left = (x + 10) + 'px';
   }
   function setCmp() {
     const host = map.getContainer();
