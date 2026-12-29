@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-29', 'Projektuotojo paketo ataskaitoje (skyrius „Ką ir kur galima statyti“) dabar įvertinamos ir pakrantės apsaugos juostos bei vandens telkinių apsaugos zonos – su plotu sklype, schema ir apribojimais. Pakrantės juosta mažina laisvą statyboms plotą, apsaugos zona – tik riboja veiklą. Ačiū už pastebėjimą!'],
     ['2026-12-29', 'Vietos informacijoje rodoma, kada toje vietoje darytos Lietuvos ortofoto nuotraukos (pvz. „2025-06-15, aerofotografuota“) – taip aišku, kodėl naujausi statiniai dar gali nesimatyti.'],
     ['2026-12-28', 'Paskirtys patikrintos su Registrų centro klasifikatoriumi: sklypų paskirčių kodai sutampa; pataisyta, kad valstybinio vandenų fondo ir laisvos valstybinės žemės fondo sklypai nebebūtų priskiriami „Vandens ūkio“ ar „Kitos paskirties“ grupei. Pastato kortelėje paskirtis dabar aiškiai pažymėta kaip registruota NT registre.'],
     ['2026-12-28', 'Pataisyta: darželių, mokyklų ir kitų švietimo įstaigų sluoksniuose buvo rodomos ir jau uždarytos ar reorganizuotos įstaigos (~4 200, kai kurios – nuo 2001 m.). Dabar rodomos veikiančios pagal Švietimo ir mokslo institucijų registrą. Mokyklų ikimokyklinio ugdymo skyriai, 2024–2025 m. išregistruoti kaip atskiri padaliniai (dažnai ugdymas tęsiamas mokykloje), paliekami su pastaba, jei šalia nėra kito darželio.'],
