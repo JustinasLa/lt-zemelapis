@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-29', 'Topografinio pagrindo legendoje nebėra ryškumo slankiklio – tai pagrindas, ne sluoksnis.'],
     ['2026-12-29', 'Pagrindo žemėlapio mygtukas perkeltas į viršutinį kairį žemėlapio kampą ir rodo dabartinio pagrindo pavadinimą. Ortofoto pagal metus: palyginimo pusės juda sklandžiai (be drebėjimo), istorinės nuotraukos visada virš pagrindo (net su Topografiniu). Topografinio pagrindo legendoje nebėra „×“.'],
     ['2026-12-29', 'Nauja: Istorija → „Ortofoto pagal metus“ – visos Nacionalinės žemės tarnybos aerofotonuotraukų epochos nuo 1944 iki 2024–2026 m. (9 laikotarpiai) su laiko juosta ir palyginimu „užuolaida“: kairėje vieni metai, dešinėje kiti, skirtuką galima tempti. Kompiuteryje laikotarpį galima keisti ir Alt + ← / →.'],
     ['2026-12-29', 'Savivaldybės ar seniūnijos pavadinimas prie pelės nebelydi priartinus ir tempiant žemėlapį – rodomas tik iš toli arba kai įjungtas statistikos rodiklis.'],

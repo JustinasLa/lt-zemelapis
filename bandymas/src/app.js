@@ -1546,6 +1546,10 @@ function setRelief(p) { relief = { ...relief, ...p }; ls.set('ltz-relief', relie
 function syncReliefLegend() {
   const topo = $('#baseSeg button.on')?.dataset.base === 'topo';
   $('#reliefLegend').hidden = !($('#reliefColor').checked || topo);
+  // topografinis pagrindas – pats pagrindas, ryškumo jam nėra (slankiklis valdo tik reljefo spalvų sluoksnį)
+  const op = $('#reliefOp')?.closest('label'); if (op) op.hidden = topo && !$('#reliefColor').checked;
+  const key = topo && !$('#reliefColor').checked ? 'base' : 'layer', L = $('#reliefLegend');
+  if (L.dataset.mode !== key) { L.dataset.mode = key; setTimeout(() => window.LegendDock?.refresh(), 0); }  // legendos langelis persipiešia (be „×“ ir ryškumo pagrindui)
 }
 function initReliefScale() {
   applyRelief(); syncReliefLegend();
