@@ -36,7 +36,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="bandymas/src/style.css?v=202612291110">
+<link rel="stylesheet" href="bandymas/src/style.css?v=202612291125">
+<script>/* Duomenų failai laikomi kaip *.gz.json (ne *.json.gz): atsisiuntimų programos (IDM ir pan.) gaudo .gz ir „pasiūlo atsisiųsti“.
+   Kodas vis dar prašo *.json.gz – čia kelias perrašomas; jei naršyklė/tarpinis serveris jau išpakavo – vėl suspaudžiama, kad kodas gautų gzip. */
+(() => { const F = window.fetch.bind(window);
+  const fix = u => { try { const x = new URL(u, document.baseURI); if (x.origin === location.origin && /\.json\.gz$/.test(x.pathname)) { x.pathname = x.pathname.replace(/\.json\.gz$/, '.gz.json'); return x.href; } } catch (e) {} return null; };
+  window.fetch = async function (i, o) {
+    const u = typeof i === 'string' ? i : i instanceof URL ? i.href : null, n = u && fix(u);
+    if (!n) return F(i, o);
+    let r = await F(n, o); if (!r.ok) { const r2 = await F(i, o).catch(() => null); if (r2 && r2.ok) r = r2; else return r; }
+    const b = new Uint8Array(await r.arrayBuffer());
+    let body = b; if (!(b[0] === 0x1f && b[1] === 0x8b) && window.CompressionStream) body = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+    return new Response(body, { status: r.status, statusText: r.statusText, headers: { 'Content-Type': 'application/gzip' } });
+  };
+})();</script>
+
 <script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; });</script>
 </head>
 <body>
@@ -326,54 +340,54 @@
 <script src="vendor/turf.min.js" defer></script>
 <script src="vendor/terra-draw.umd.js" defer></script>
 <script src="vendor/terra-draw-maplibre-gl-adapter.umd.js" defer></script>
-<script>window.APP_V = "202612291110";</script>
-<script src="bandymas/src/config.js?v=202612291110" defer></script>
-<script src="bandymas/src/lazy.js?v=202612291110" defer></script>
+<script>window.APP_V = "202612291125";</script>
+<script src="bandymas/src/config.js?v=202612291125" defer></script>
+<script src="bandymas/src/lazy.js?v=202612291125" defer></script>
 <script src="data/apskritys.js" defer></script>
 <script src="data/savivaldybes.js" defer></script>
 <script src="data/seniunijos.js" defer></script>
 <script src="data/valstybe.js" defer></script>
 <script src="data/valdzia.js" defer></script>
-<script src="bandymas/src/lks94.js?v=202612291110" defer></script>
-<script src="bandymas/src/terrain-export.js?v=202612291110" defer></script>
-<script src="bandymas/src/buildings.js?v=202612291110" defer></script>
-<script src="bandymas/src/context-data.js?v=202612291110" defer></script>
-<script src="bandymas/src/lidar.js?v=202612291110" defer></script>
-<script src="bandymas/src/szns.js?v=202612291110" defer></script>
-<script src="bandymas/src/aplinka.js?v=202612291110" defer></script>
-<script src="bandymas/src/overlays.js?v=202612291110" defer></script>
-<script src="bandymas/src/osm-roads.js?v=202612291110" defer></script>
-<script src="bandymas/src/color-scale.js?v=202612291110" defer></script>
-<script src="bandymas/src/stat-presets.js?v=202612291110" defer></script>
-<script src="bandymas/src/stat-catalog.js?v=202612291110" defer></script>
-<script src="bandymas/src/elections.js?v=202612291110" defer></script>
-<script src="bandymas/src/networks.js?v=202612291110" defer></script>
-<script src="bandymas/src/osm-networks.js?v=202612291110" defer></script>
-<script src="bandymas/src/mobile.js?v=202612291110" defer></script>
-<script src="bandymas/src/legend-dock.js?v=202612291110" defer></script>
-<script src="bandymas/src/dock-layout.js?v=202612291110" defer></script>
-<script src="bandymas/src/geo-lt.js?v=202612291110" defer></script>
-<script src="bandymas/src/overlay-warp.js?v=202612291110" defer></script>
-<script src="bandymas/src/geo-layers.js?v=202612291110" defer></script>
-<script src="bandymas/src/plans.js?v=202612291110" defer></script>
-<script src="bandymas/src/kml.js?v=202612291110" defer></script>
-<script src="bandymas/src/drawings.js?v=202612291110" defer></script>
-<script src="bandymas/src/government.js?v=202612291110" defer></script>
-<script src="bandymas/src/install.js?v=202612291110" defer></script>
-<script src="bandymas/src/about.js?v=202612291110" defer></script>
-<script src="bandymas/src/roadmap.js?v=202612291110" defer></script>
+<script src="bandymas/src/lks94.js?v=202612291125" defer></script>
+<script src="bandymas/src/terrain-export.js?v=202612291125" defer></script>
+<script src="bandymas/src/buildings.js?v=202612291125" defer></script>
+<script src="bandymas/src/context-data.js?v=202612291125" defer></script>
+<script src="bandymas/src/lidar.js?v=202612291125" defer></script>
+<script src="bandymas/src/szns.js?v=202612291125" defer></script>
+<script src="bandymas/src/aplinka.js?v=202612291125" defer></script>
+<script src="bandymas/src/overlays.js?v=202612291125" defer></script>
+<script src="bandymas/src/osm-roads.js?v=202612291125" defer></script>
+<script src="bandymas/src/color-scale.js?v=202612291125" defer></script>
+<script src="bandymas/src/stat-presets.js?v=202612291125" defer></script>
+<script src="bandymas/src/stat-catalog.js?v=202612291125" defer></script>
+<script src="bandymas/src/elections.js?v=202612291125" defer></script>
+<script src="bandymas/src/networks.js?v=202612291125" defer></script>
+<script src="bandymas/src/osm-networks.js?v=202612291125" defer></script>
+<script src="bandymas/src/mobile.js?v=202612291125" defer></script>
+<script src="bandymas/src/legend-dock.js?v=202612291125" defer></script>
+<script src="bandymas/src/dock-layout.js?v=202612291125" defer></script>
+<script src="bandymas/src/geo-lt.js?v=202612291125" defer></script>
+<script src="bandymas/src/overlay-warp.js?v=202612291125" defer></script>
+<script src="bandymas/src/geo-layers.js?v=202612291125" defer></script>
+<script src="bandymas/src/plans.js?v=202612291125" defer></script>
+<script src="bandymas/src/kml.js?v=202612291125" defer></script>
+<script src="bandymas/src/drawings.js?v=202612291125" defer></script>
+<script src="bandymas/src/government.js?v=202612291125" defer></script>
+<script src="bandymas/src/install.js?v=202612291125" defer></script>
+<script src="bandymas/src/about.js?v=202612291125" defer></script>
+<script src="bandymas/src/roadmap.js?v=202612291125" defer></script>
 <script src="vendor/maplibre-contour.min.js" defer></script>
-<script src="bandymas/src/sec-ask.js?v=202612291110" defer></script>
-<script src="bandymas/src/pyramid.js?v=202612291110" defer></script>
-<script src="bandymas/src/packages.js?v=202612291110" defer></script>
-<script src="bandymas/src/address-search.js?v=202612291110" defer></script>
-<script src="bandymas/src/themes.js?v=202612291110" defer></script>
-<script src="bandymas/src/history.js?v=202612291110" defer></script>
-<script src="bandymas/src/handoff.js?v=202612291110" defer></script>
-<script src="bandymas/src/app.js?v=202612291110" defer></script>
-<script src="bandymas/src/share.js?v=202612291110" defer></script>
-<script src="bandymas/src/update-check.js?v=202612291110" defer></script>
-<script src="bandymas/src/sections.js?v=202612291110" defer></script>
-<script src="bandymas/src/welcome.js?v=202612291110" defer></script>
+<script src="bandymas/src/sec-ask.js?v=202612291125" defer></script>
+<script src="bandymas/src/pyramid.js?v=202612291125" defer></script>
+<script src="bandymas/src/packages.js?v=202612291125" defer></script>
+<script src="bandymas/src/address-search.js?v=202612291125" defer></script>
+<script src="bandymas/src/themes.js?v=202612291125" defer></script>
+<script src="bandymas/src/history.js?v=202612291125" defer></script>
+<script src="bandymas/src/handoff.js?v=202612291125" defer></script>
+<script src="bandymas/src/app.js?v=202612291125" defer></script>
+<script src="bandymas/src/share.js?v=202612291125" defer></script>
+<script src="bandymas/src/update-check.js?v=202612291125" defer></script>
+<script src="bandymas/src/sections.js?v=202612291125" defer></script>
+<script src="bandymas/src/welcome.js?v=202612291125" defer></script>
 </body>
 </html>

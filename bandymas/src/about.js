@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-29', 'Kompiuteryje pataisyta: atsisiuntimų programos (pvz. Internet Download Manager) ir kai kurie naršyklių plėtiniai „gaudydavo“ fone kraunamus žemėlapio duomenis (.gz) ir siūlydavo juos atsisiųsti. Dabar duomenys pateikiami kaip įprasti svetainės duomenys; jei tarpinis serveris ar VPN juos išpakuoja – svetainė tai atpažįsta ir vis tiek veikia.'],
     ['2026-12-29', 'Telefone pataisyta: palietus sklypą ar vietą, naršyklės „šešėlinis paspaudimas“ kartais pataikydavo į ką tik atsidariusios kortelės mygtuką (pvz. DXF) ir be noro pradėdavo atsisiuntimą. Dabar pirmą akimirką po atsidarymo kortelės mygtukai nereaguoja.'],
     ['2026-12-29', 'Projektuotojo paketo ataskaitoje (skyrius „Ką ir kur galima statyti“) dabar įvertinamos ir pakrantės apsaugos juostos bei vandens telkinių apsaugos zonos – su plotu sklype, schema ir apribojimais. Pakrantės juosta mažina laisvą statyboms plotą, apsaugos zona – tik riboja veiklą. Ačiū už pastebėjimą!'],
     ['2026-12-29', 'Vietos informacijoje rodoma, kada toje vietoje darytos Lietuvos ortofoto nuotraukos (pvz. „2025-06-15, aerofotografuota“) – taip aišku, kodėl naujausi statiniai dar gali nesimatyti.'],

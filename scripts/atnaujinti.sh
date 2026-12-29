@@ -37,10 +37,16 @@ json.dump(d, open(p, 'w'), ensure_ascii=False, indent=1, sort_keys=True)
 E
 }
 
+# Svetainėje duomenų failai laikomi kaip *.gz.json (atsisiuntimų programos gaudo .gz), skriptai rašo/skaito *.json.gz:
+# prieš dalį pervadinama į .json.gz, po jos – atgal į .gz.json.
+gzv() { find data -type f -name "*.$1" -print0 | while IFS= read -r -d '' f; do mv -f "$f" "${f%.$1}.$2"; done; }
 run() {  # run <dalis> <kelias(-iai) guard'ui> -- <komandos...>
   local name=$1; shift; local paths=(); while [ "$1" != "--" ]; do paths+=("$1"); shift; done; shift
   echo "::group::$name"
-  if ( set -e; "$@" ) && guard "${paths[@]}"; then OK+=("$name"); stamp "$name"; else FAIL+=("$name"); git checkout -- "${paths[@]}" 2>/dev/null; fi
+  gzv gz.json json.gz
+  local rc=0; ( set -e; "$@"; ) || rc=1
+  gzv json.gz gz.json
+  if [ $rc = 0 ] && guard "${paths[@]}"; then OK+=("$name"); stamp "$name"; else FAIL+=("$name"); git checkout -- "${paths[@]}" 2>/dev/null; fi
   echo "::endgroup::"
 }
 
@@ -106,8 +112,8 @@ for part in "$@"; do
     rc)      run rc data/rc -- do_rc ;;
     tem)     run tem data/tem -- do_tem ;;
     tinklai) run tinklai data/tinklai -- do_tinklai ;;
-    sklypai) run sklypai data/sklypai -- do_sklypai && run kv data/tem/kadastro-vietoves.json.gz -- do_kv ;;
-    kv)      run kv data/tem/kadastro-vietoves.json.gz -- do_kv ;;
+    sklypai) run sklypai data/sklypai -- do_sklypai && run kv data/tem/kadastro-vietoves.gz.json -- do_kv ;;
+    kv)      run kv data/tem/kadastro-vietoves.gz.json -- do_kv ;;
     *) echo "Nežinoma dalis: $part"; FAIL+=("$part") ;;
   esac
 done
