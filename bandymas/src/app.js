@@ -1163,10 +1163,11 @@ fetch(new URL('data/atnaujinta.json', document.baseURI)).then(r => r.ok ? r.json
 const fresh = k => window.LTZ_FRESH[k] ? ` Duomenys atnaujinti ${window.LTZ_FRESH[k]}.` : '';
 function parcelCard(f, lngLat) {
   cardFeature = null; setSel(null);
-  const p = f.properties;
+  const p = f.properties; cardUid = p.unique_number;
   showCard(`<p class="eyebrow">Žemės sklypas</p><h3>${esc(p.cadastral_number || 'Sklypas')}</h3>
     ${row('Plotas', esc(p.area_ha) + ' ha')}${row('Unikalus Nr.', esc(p.unique_number))}
     ${p.purpose_id != null ? row('Pagrindinė paskirtis', esc(LAND_PURPOSE[p.purpose_id] ? `${landGroup(+p.purpose_id)}${LAND_PURPOSE[p.purpose_id] !== landGroup(+p.purpose_id) ? ' – ' + LAND_PURPOSE[p.purpose_id] : ''}` : 'kodas ' + p.purpose_id)) : ''}
+    <div class="kv" id="pBld"><span>Pastatai sklype</span><b class="muted">ieškoma…</b></div>
     ${p.status_id != null ? row('Statuso kodas', esc(p.status_id)) : ''}
     <details class="more"><summary>Daugiau informacijos</summary>${pointRows(lngLat)}</details>
     ${priceLinks(p, lngLat)}
@@ -1181,8 +1182,26 @@ function parcelCard(f, lngLat) {
     </div></div></div>${pkgs ? pkgs.buttons('parcel', 'data-act-pkg') : ''}<p class="prog" id="prog"></p>
     <p class="hint">Ribos ir paskirtis – kaip įregistruota Nekilnojamojo turto kadastre. Seniau matuotų sklypų ribos su ortofoto gali nesutapti keliais metrais. Kaimo sodybos dažnai teisėtai stovi žemės ūkio paskirties žemėje (ūkininko sodybos naudojimo būdas) – čia rodoma tik pagrindinė paskirtis, ne naudojimo būdas.</p>
     <p class="src">Šaltinis: Registrų centras, atviri duomenys (CC BY 4.0).${fresh('sklypai')}</p>`);
-  return parcelFeature(f);
+  const poly = parcelFeature(f);
+  parcelBuildings(poly, p.unique_number);
+  return poly;
 }
+// Sklype registruoti pastatai (NT registro paskirtis pagal pastatų kontūrus) – kai sklypo paskirtis tik „Kita“, iš to matyti, kas jame stovi
+async function parcelBuildings(poly, uid) {
+  const el = () => document.getElementById('pBld');
+  try {
+    if (!buildings?.within || !poly) throw 0;
+    const { list } = await buildings.within(poly, { maxKm2: 3, maxCount: 400 });
+    const box = el(); if (!box || cardUid !== uid) return;
+    if (!list.length) { box.querySelector('b').textContent = 'nėra'; box.querySelector('b').classList.remove('muted'); return; }
+    const by = new Map();
+    for (const b of list) { const n = buildings.useName(b.p.u) || 'paskirtis nežinoma'; by.set(n, (by.get(n) || 0) + 1); }
+    const txt = [...by].sort((a, b) => b[1] - a[1]).map(([n, c]) => c > 1 ? `${n} (${c})` : n).join(', ');
+    box.querySelector('b').textContent = txt; box.querySelector('b').classList.remove('muted');
+    box.title = 'Pagal pastatų kontūrus (GRPK) ir jų paskirtį Nekilnojamojo turto registre';
+  } catch { el()?.remove(); }
+}
+let cardUid = null;
 // visas sklypo kontūras: matomos plytelės jį gali būti apkarpiusios – sujungiamos visos to sklypo dalys
 function parcelFeature(f) {
   const id = f.properties.unique_number ?? f.properties.cadastral_number;

@@ -425,7 +425,7 @@
     async function klimLegend(it) {
       const m = (await klimIndex()).vars[it.klim], n = m.colors.length, L = m.levels, f = v => klimFmt(v, m.dec);
       const bar = m.colors.map(c => `<i style="flex:1;background:${c}"></i>`).join('');
-      const k = Math.ceil(n / 5), ticks = L.map((v, i) => i % k === 0 || (i === n && n % k >= k / 2) ? `<span style="left:${i / n * 100}%">${f(v)}</span>` : '').join('');
+      const k = Math.ceil(n / 5), lastT = Math.floor(n / k) * k, ticks = L.map((v, i) => (i % k === 0 && (i < n || true)) || (i === n && (n - lastT) / n >= 0.14) ? `<span style="left:${i / n * 100}%">${f(v)}</span>` : '').join('');
       return `<div class="klim-bar">${bar}</div><div class="klim-ticks">${ticks}</div><p class="ld-txt">${esc(m.u)} · Lietuvoje nuo ${klimFmt(m.min, m.dec)} iki ${klimFmt(m.max, m.dec)}. Linijos – kas ${f(L[1] - L[0])} ${esc(m.u)}. Paspausk žemėlapyje – vietos reikšmė.</p>`;
     }
     async function klimValue(key, ll) {

@@ -50,10 +50,12 @@ F = {
     'akt10': ('Aktyviųjų (> 10 °C) temperatūrų suma', '°C', gdd10, 'heat'),
     'veg5': ('Vegetacijos laikotarpis (vid. temp. ≥ 5 °C)', 'd.', veg5, 'heat'),
 }
+NSTEP = {'spinduliuote': 27}
+SMOOTH = {'spinduliuote': 2.6}  # labiau išlyginta – be smulkių „salelių“  # smulkesnė gradacija (maža reikšmių sklaida – 12 juostų atrodė neaiškiai)
 RAMPS = {
     'temp': ['#2c7bb6', '#00a6ca', '#00ccbc', '#90eb9d', '#ffff8c', '#f9d057', '#f29e2e', '#e76818', '#d7191c'],
     'prec': ['#e3eef9', '#d0e2f3', '#c6dbef', '#9ecae1', '#6baed6', '#4292c6', '#2171b5', '#08519c', '#08306b'],
-    'sun': ['#fff7bc', '#fee391', '#fec44f', '#fe9929', '#ec7014', '#cc4c02', '#993404'],
+    'sun': ['#fffbd1', '#fde68a', '#fcd34d', '#fbbf24', '#f59e0b', '#ea7a0c', '#dc4f0a', '#b91c1c', '#86198f', '#4c1d95'],
     'wind': ['#f2f0f7', '#dadaeb', '#bcbddc', '#9e9ac8', '#807dba', '#6a51a3', '#4a1486'],
     'heat': ['#1a9850', '#66bd63', '#a6d96a', '#d9ef8b', '#fee08b', '#fdae61', '#f46d43', '#d73027'],
 }
@@ -108,9 +110,9 @@ UP = 3  # tankinimas prieš izolinijas – glotnesnės linijos
 for key, (title, unit, A, ramp) in F.items():
     A = A.astype('float64')
     a = A[NEAR[0], NEAR[1]]
-    a = ndimage.gaussian_filter(a, 1.2)
+    a = ndimage.gaussian_filter(a, SMOOTH.get(key, 1.2))
     vals = a[inLT & ~bad]; lo, hi = np.percentile(vals, 0.5), np.percentile(vals, 99.5)
-    st = nice_step(lo, hi); L0 = math.floor(lo / st) * st; L1 = math.ceil(hi / st) * st
+    st = nice_step(lo, hi, NSTEP.get(key, 12)); L0 = math.floor(lo / st) * st; L1 = math.ceil(hi / st) * st
     levels = list(np.round(np.arange(L0, L1 + st / 2, st), 6))
     au = ndimage.zoom(a, UP, order=3)
     lonu = np.linspace(lon[0] - tr.a * (UP - 1) / (2 * UP), lon[-1] + tr.a * (UP - 1) / (2 * UP), au.shape[1])

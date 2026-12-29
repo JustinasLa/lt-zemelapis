@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-29', 'Sklypo kortelėje – nauja eilutė „Pastatai sklype“: kokie pastatai jame įregistruoti (pvz. vieno buto gyvenamasis namas, garažas). Kai sklypo paskirtis tik „Kitos paskirties žemė“, taip matyti, kas jame iš tikrųjų stovi. Saulės spinduliuotės žemėlapis – smulkesnė gradacija (kas 2 kWh/m²) ir ryškesnė spalvų skalė.'],
     ['2026-12-29', 'Dalijantis nuoroda dabar išsaugo ir ortofoto pagal metus būseną: pasirinktus metus, palyginimą „užuolaida“ ir skirtuko vietą – gavėjas mato lygiai tą patį vaizdą.'],
     ['2026-12-29', 'Topografinio pagrindo legendoje nebėra ryškumo slankiklio – tai pagrindas, ne sluoksnis.'],
     ['2026-12-29', 'Pagrindo žemėlapio mygtukas perkeltas į viršutinį kairį žemėlapio kampą ir rodo dabartinio pagrindo pavadinimą. Ortofoto pagal metus: palyginimo pusės juda sklandžiai (be drebėjimo), istorinės nuotraukos visada virš pagrindo (net su Topografiniu). Topografinio pagrindo legendoje nebėra „×“.'],
