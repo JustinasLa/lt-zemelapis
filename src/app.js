@@ -85,6 +85,15 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true }
 });
 window.ltMap = map; // derinimui naršyklės konsolėje
+// pasukus telefoną: grąžinti dokumentą į viršų ir perskaičiuoti žemėlapio dydį (iOS Safari palieka seną poslinkį ir dydį)
+{
+  const fixView = () => { if (scrollX || scrollY) scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; map.resize(); };
+  const later = () => { fixView(); setTimeout(fixView, 250); setTimeout(fixView, 700); };
+  addEventListener('orientationchange', later);
+  screen.orientation?.addEventListener?.('change', later);
+  visualViewport?.addEventListener('resize', () => setTimeout(fixView, 50));
+  addEventListener('resize', () => setTimeout(fixView, 50));
+}
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 
