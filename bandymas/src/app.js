@@ -1665,6 +1665,13 @@ function bindUI() {
     if (themes?.hover(e, $('#hoverTip')) || contourHover(e) || osmNets?.hover(e, $('#hoverTip')) || nets?.hover(e, $('#hoverTip'))) { if (hovered) { map.setFeatureState(hovered, { hover: false }); hovered = null; } return; }
     if (drawings.hover(e, $('#hoverTip'))) { if (hovered) { map.setFeatureState(hovered, { hover: false }); hovered = null; } return; }
     if (elections?.hover(e, $('#hoverTip'))) return; // rodomi rinkimai – jų sluoksnis pirmiau
+    // savivaldybės / seniūnijos pavadinimas prie pelės – tik kai rodomas statistikos rodiklis arba žiūrima iš toli;
+    // arti (sklypų lygyje) ir tempiant žemėlapį – nerodomas (erzino)
+    const ind0 = activeInd();
+    if ((!ind0 && map.getZoom() >= 10) || e.originalEvent?.buttons) {
+      if (hovered) { map.setFeatureState(hovered, { hover: false }); hovered = null; }
+      $('#hoverTip').hidden = true; map.getCanvas().style.cursor = ''; return;
+    }
     const hit = pick(e.point);
     if (hovered && (!hit || hit.id !== hovered.id || hit.source !== hovered.source)) { map.setFeatureState(hovered, { hover: false }); hovered = null; }
     const tip = $('#hoverTip');
