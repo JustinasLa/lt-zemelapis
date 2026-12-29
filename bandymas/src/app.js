@@ -759,7 +759,15 @@ function contourHover(e) {
 // ---------- kortelė ----------
 // Vieno paspaudimo metu kortelės kaupiamos (cardStack), kad būtų matoma visų įjungtų sluoksnių informacija kartu
 let cardStack = null;
+// „Šešėlinis paspaudimas“ telefone: palietus žemėlapį kortelė atsidaro po pirštu, o naršyklė po ~300 ms dar
+// atsiunčia „click“ toje pačioje vietoje – jis pataikydavo į kortelės mygtuką (pvz. DXF) ir pradėdavo atsisiuntimą.
+// Pirmas 600 ms po kortelės atidarymo jos mygtukai ir nuorodos nereaguoja.
+let cardShownAt = 0;
+document.addEventListener('click', e => {
+  if (performance.now() - cardShownAt < 600 && e.target.closest?.('#card button, #card a, #card summary, #card input')) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
 function showCard(html) {
+  cardShownAt = performance.now();
   if (cardStack) { // dalys dedamos iškart (moduliai po to ieško savo laukelių kortelėje)
     if (!cardStack.n++) $('#cardBody').innerHTML = '';
     const sec = document.createElement('section'); sec.className = 'card-part'; sec.innerHTML = html;
