@@ -84,6 +84,15 @@
     setMain(); bar(); setCmp();
   }
   window.OrtoMetai = {
+    // dalinimuisi: „2005“ arba „1995-2024-50“ (kairė-dešinė-skirtuko vieta %)
+    state() { return on ? cur + (cmpOn ? `-${cmpK}-${Math.round(split * 100)}` : '') : null; },
+    setState(v) {
+      const [a, b, c] = String(v || '').split('-');
+      if (ep(a)) cur = a;
+      if (b && ep(b)) { cmpOn = true; cmpK = b; split = Math.min(0.97, Math.max(0.03, (+c || 50) / 100)); } else cmpOn = false;
+      on = true; const chk = document.getElementById('lyr-ortm'); if (chk) chk.checked = true;
+      setMain(); bar(); setCmp();
+    },
     init(m) {
       map = m;
       const host = document.getElementById('histDrop'); if (!host) return;

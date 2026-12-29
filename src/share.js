@@ -11,11 +11,12 @@
   function viewUrl() {
     const p = new URLSearchParams();
     const base = $('#baseSeg button.on')?.dataset.base; if (base) p.set('b', base);
-    const diff = boxes().filter(c => defaults && c.id in defaults && c.checked !== defaults[c.id]).map(c => (c.checked ? '+' : '-') + c.id);
+    const diff = boxes().filter(c => c.id !== 'lyr-ortm' && defaults && c.id in defaults && c.checked !== defaults[c.id]).map(c => (c.checked ? '+' : '-') + c.id);
     if (diff.length) p.set('l', diff.join(','));
     const stat = $('#statPresets button.on[data-id]')?.dataset.id;
     if (stat) { p.set('s', stat); const lv = $('#statLevel')?.value; if (lv) p.set('lv', lv); }
     if ($('#lyr-hist')?.checked) { const e = $('#histEras button.on')?.dataset.i; if (e != null) p.set('e', e); }
+    const o = window.OrtoMetai?.state(); if (o) p.set('o', o);
     const q = p.toString().replace(/%2C/g, ',').replace(/%2B/g, '+');
     return SITE + (q ? '?' + q : '') + location.hash;
   }
@@ -32,6 +33,7 @@
     (p.get('l') || '').split(',').filter(Boolean).forEach(t => setBox(t.slice(1).trim(), t[0] !== '-'));
     const e = p.get('e');
     if (e != null) { setBox('lyr-hist', true); if (await until(() => $('#histEras button'), 5000)) $(`#histEras button[data-i="${CSS.escape(e)}"]`)?.click(); }
+    const o = p.get('o'); if (o && await until(() => window.OrtoMetai && document.getElementById('lyr-ortm'), 8000)) window.OrtoMetai.setState(o);
     const s = p.get('s');
     if (s) {
       const b = $(`#statPresets button[data-id="${CSS.escape(s)}"]`);
@@ -50,7 +52,7 @@
     await wait(400);
     defaults = Object.fromEntries(boxes().map(c => [c.id, c.checked]));
     const p = new URLSearchParams(location.search);
-    if (['b', 'l', 's', 'e'].some(k => p.has(k))) restore(p).catch(e => console.warn('dalintis', e));
+    if (['b', 'l', 's', 'e', 'o'].some(k => p.has(k))) restore(p).catch(e => console.warn('dalintis', e));
   })();
 
   // ---------- langelis ----------
