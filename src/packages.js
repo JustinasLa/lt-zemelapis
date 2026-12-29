@@ -932,11 +932,11 @@ window.Packages = function (A) {
     }
     h += '<h3>Apsaugos zonos (specialiosios žemės naudojimo sąlygos)</h3>';
     if (!zones || zones.error) h += `<p class="hint">Apsaugos zonų apskaičiuoti nepavyko${zones?.error ? ' (' + esc(zones.error) + ')' : ''}.</p>`;
-    else if (!zones.list.length) h += '<p class="hint">Plotas nepatenka į elektros linijų, magistralinių dujotiekių, kelių ar geležinkelių apsaugos zonas (pagal atvirus duomenis).</p>';
+    else if (!zones.list.length) h += '<p class="hint">Plotas nepatenka į elektros linijų, magistralinių dujotiekių, kelių, geležinkelių apsaugos zonas, vandens telkinių apsaugos zonas ar pakrantės apsaugos juostas (pagal atvirus duomenis).</p>';
     else {
-      h += `<div class="vis">${zonesSvg(poly, zones)}<div>${zones.list.map(z => row(`<i class="sw" style="background:${z.color}"></i>${esc(z.name)} <small>– ${esc(z.label.toLowerCase())}, ${fmt(z.width, 0)} m</small>`, `${pct(z.area, total)} <small>${fmtArea(z.area)}</small>`)).join('')}
+      h += `<div class="vis">${zonesSvg(poly, zones)}<div>${zones.list.map(z => row(`<i class="sw" style="background:${z.color}"></i>${esc(z.name)} <small>${z.width != null ? `– ${esc(z.label.toLowerCase())}, ${fmt(z.width, 0)} m` : z.name === z.label ? '' : '– patvirtintos ribos (UETK)'}</small>`, `${pct(z.area, total)} <small>${fmtArea(z.area)}</small>`)).join('')}
         ${row('<b>Likęs plotas be zonų</b>', `<b>${pct(zones.freeArea, total)}</b> <small>${fmtArea(zones.freeArea)}</small>`)}</div></div>
-        <ul class="hint">${[...new Map(zones.list.map(z => [z.kind, z])).values()].map(z => `<li><b>${esc(z.label)}</b> (SŽNS įstatymo ${z.law}): ${esc(z.rule)}</li>`).join('')}</ul>`;
+        <ul class="hint">${[...new Map(zones.list.map(z => [z.kind, z])).values()].map(z => `<li><b>${esc(z.label)}</b>${z.law ? ` (SŽNS įstatymo ${z.law})` : ' (SŽNS įstatymas)'}: ${esc(z.rule)}</li>`).join('')}</ul>`;
     }
     return h + `<p class="src">Reglamentai – Teritorijų planavimo dokumentų registras (TPDR); jei plote galioja keli planai, taikomas detalesnis. Apsaugos zonos apskaičiuotos pagal Specialiųjų žemės naudojimo sąlygų įstatymą iš linijų padėties (GRPK M 1:10 000, OpenStreetMap) – orientacinės: elektros linijų zona skaičiuota nuo ašies su tipiniu atstumu iki kraštinio laido, keliams – pagal OSM kategoriją, geležinkeliams – miesto dydžiu (20 m). Skirstomųjų dujotiekių, 0,4–10 kV linijų, vandentiekio ir nuotekų tinklų zonos neįtrauktos – jų duomenys neviešinami. Tikslinkite Nekilnojamojo turto registre (Regia), TPDR ir pas tinklų valdytojus.</p>`;
   }

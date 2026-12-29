@@ -15,7 +15,10 @@
     el: { label: 'Elektros linijų apsaugos zona', color: '#e53935', law: '24 str.', rule: 'Draudžiama statyti pastatus, sandėliuoti, sodinti aukštus medžius be tinklų valdytojo sutikimo.' },
     gas: { label: 'Magistralinio dujotiekio / naftotiekio apsaugos zona', color: '#f2a900', law: '27–28 str.', rule: 'Draudžiama statyti, sodinti medžius 6 m nuo ašies, tiesti kitus tinklus 3 m nuo vamzdžio be valdytojo sutikimo.' },
     road: { label: 'Kelio apsaugos zona', color: '#7950f2', law: '18–19 str.', rule: 'Statyba – tik suderinus su kelio valdytoju; ribojami įvažiavimai ir reklama.' },
-    rail: { label: 'Geležinkelio apsaugos zona', color: '#495057', law: '21 str.', rule: 'Statyba – tik suderinus su geležinkelio valdytoju (miestuose 20 m, kaimo vietovėse 45 m nuo ašies).' }
+    rail: { label: 'Geležinkelio apsaugos zona', color: '#495057', law: '21 str.', rule: 'Statyba – tik suderinus su geležinkelio valdytoju (miestuose 20 m, kaimo vietovėse 45 m nuo ašies).' },
+    // vandens telkinių – AAA UETK SŽNS (patvirtintos ribos, per geoportal.lt)
+    shore: { label: 'Pakrantės apsaugos juosta', color: '#1971c2', law: '100 str.', rule: 'Naujų statinių statyti beveik negalima (išimtys – įstatyme), draudžiama keisti reljefą, kirsti medžius ir krūmus, naudoti trąšas.' },
+    water: { label: 'Vandens telkinio apsaugos zona', color: '#4dabf7', law: '', soft: true, rule: 'Statyti galima, bet ribojama ūkinė veikla: draudžiami pavojingi objektai, mėšlidės, trąšų ir chemikalų sandėliai, atliekų tvarkymas.' }
   };
 
   async function gz(url) {
@@ -101,6 +104,14 @@
         else if (t.railway === 'rail') addZone('rail', 'Geležinkelis', RAIL, line);
       }
     } catch (e) { console.warn('SŽNS OSM', e); }
+    if (window.ltWaterSzns) try {
+      for (const w of await ltWaterSzns(poly)) {
+        const kind = w.juosta ? 'shore' : 'water', zf = turf.feature(w.geometry);
+        let ix = null; try { ix = turf.intersect(turf.featureCollection([poly, zf])); } catch {}
+        if (!ix) continue;
+        out.push({ kind, ...KINDS[kind], name: w.name ? `${KINDS[kind].label} – ${w.name}` : KINDS[kind].label, width: null, zone: zf, geom: ix, area: turf.area(ix) });
+      }
+    } catch (e) { console.warn('SŽNS vandens', e); }
     // sujungti tos pačios rūšies ir pavadinimo dalis
     const merged = new Map();
     for (const z of out) {
@@ -110,7 +121,8 @@
     }
     const list = [...merged.values()].filter(z => z.area >= 0.5).sort((a, b) => b.area - a.area);
     let free = poly;
-    for (const z of list) { try { free = turf.difference(turf.featureCollection([free, z.geom])) || null; } catch {} if (!free) break; }
+    // vandens telkinio apsaugos zona statybos nedraudžia (tik riboja veiklą) – laisvo ploto nemažina
+    for (const z of list) { if (z.soft) continue; try { free = turf.difference(turf.featureCollection([free, z.geom])) || null; } catch {} if (!free) break; }
     return { list, free, freeArea: free ? turf.area(free) : 0, total: turf.area(poly) };
   };
   window.Szns.KINDS = KINDS;
