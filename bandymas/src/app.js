@@ -1023,7 +1023,9 @@ function tidyMenu() {
   if (pop && window.ltMap) {
     const ctl = { onAdd() {
       const box = document.createElement('div'); box.className = 'maplibregl-ctrl maplibregl-ctrl-group base-ctl';
-      box.innerHTML = '<button type="button" class="base-btn" title="Pagrindo žemėlapis" aria-label="Pagrindo žemėlapis" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>';
+      box.innerHTML = '<button type="button" class="base-btn" title="Pagrindo žemėlapis" aria-label="Pagrindo žemėlapis" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span class="base-cur"></span></button>';
+      const curName = () => { const b = pop.querySelector('button.on[data-base]'); box.querySelector('.base-cur').textContent = b ? b.textContent : 'Pagrindas'; };
+      curName(); new MutationObserver(curName).observe(pop, { subtree: true, attributes: true, attributeFilter: ['class'] });
       box.append(pop);
       const btn = box.querySelector('.base-btn');
       const set = o => { pop.hidden = !o; btn.setAttribute('aria-expanded', String(o)); };
@@ -1031,7 +1033,7 @@ function tidyMenu() {
       pop.addEventListener('click', e => { if (e.target.closest('button[data-base]')) setTimeout(() => set(false), 120); });
       document.addEventListener('click', e => { if (!e.target.closest('.base-ctl')) set(false); });
       return box; }, onRemove() {} };
-    window.ltMap.addControl(ctl, 'top-right');
+    window.ltMap.addControl(ctl, 'top-left');
   }
 }
 function menuOrder(sel, order, nest) {

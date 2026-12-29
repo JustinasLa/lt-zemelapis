@@ -1046,4 +1046,8 @@ details.src-more[open]>summary{margin-bottom:4px}
 #ortDiv::before{content:"";position:absolute;top:0;bottom:0;left:-14px;width:28px}
 .ort-lab{position:absolute;top:10px;z-index:4;background:rgba(0,0,0,.65);color:#fff;font-weight:600;font-size:13px;padding:3px 9px;border-radius:6px;pointer-events:none}
 .ort-lab-l{left:10px}.ort-lab-r{right:60px}
-@media (max-width:600px){#ortBar{bottom:auto;top:8px;left:8px;right:54px;transform:none;max-width:none}#ortBar .ort-row > b{min-width:0}.ort-lab{top:auto;bottom:12px}}
+@media (max-width:600px){#ortBar{bottom:auto;top:52px;left:8px;right:54px;transform:none;max-width:none}#ortBar .ort-row > b{min-width:0}.ort-lab{top:auto;bottom:12px}}
+/* pagrindo mygtukas – viršuje kairėje, su dabartinio pagrindo pavadinimu */
+.maplibregl-ctrl-group.base-ctl .base-btn{width:auto!important;height:34px!important;padding:0 11px 0 9px;gap:7px;font:600 13px var(--font);color:var(--ink);white-space:nowrap}
+.base-pop{right:auto!important;left:0;top:calc(100% + 6px)}
+.ort-lab-l{left:auto}.ort-lab-r{right:auto}

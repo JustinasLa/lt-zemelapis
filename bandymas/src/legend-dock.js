@@ -21,7 +21,9 @@
     }
     if (sections.has(k) && !s?.el) { sections.delete(k); render(); }  // jei modulis pats nepašalino
   }
-  const xBtn = (k, s) => (s.off || offSel(k)) ? `<button class="ld-x" data-ld-off="${k}" title="Išjungti sluoksnį" aria-label="Išjungti sluoksnį">×</button>` : '';
+  // reljefo spalvos su „Topografiniu“ pagrindu – tai pats pagrindas, jo legendoje „×“ nerodomas
+  const isBase = k => k === 'relief' && document.querySelector('#baseSeg button.on')?.dataset.base === 'topo';
+  const xBtn = (k, s) => !isBase(k) && (s.off || offSel(k)) ? `<button class="ld-x" data-ld-off="${k}" title="Išjungti sluoksnį" aria-label="Išjungti sluoksnį">×</button>` : '';
   const ordBtns0 = (k, s) => s.match ? `<span class="ld-ord"><button data-ld-up="${k}" title="Rodyti virš kitų sluoksnių" aria-label="Į viršų">▲</button><button data-ld-down="${k}" title="Rodyti po kitais sluoksniais" aria-label="Į apačią">▼</button></span>` : '';
   const ordBtns = (k, s) => `<span class="ld-tools">${ordBtns0(k, s)}${xBtn(k, s)}</span>`;
   // ---- ryškumas kiekvienoje skiltyje ----
