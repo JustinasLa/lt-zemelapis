@@ -478,10 +478,22 @@ function paintStats() {
 // 3D stulpeliai: teritorijos iškyla pagal |reikšmę| (aukštis normuotas pagal didžiausią), spalva – ta pati skalė
 let stat3d = false; try { stat3d = localStorage.getItem('ltz-stat3d') === '1'; } catch { }
 const STAT3D_H = { seniunijos: 20000, savivaldybes: 45000, apskritys: 80000 };
+// 3D režime ribų linijos (valstybės, apskričių, savivaldybių, seniūnijų) slepiamos – jos guli ant žemės ir „perkerta“ stulpelius
+const LINES3D = ['valstybe', 'apskritys', 'savivaldybes', 'seniunijos'].flatMap(l => [l + '-line', l + '-dline']);
+let lines3dHidden = null;
+function lines3d(hide) {
+  if (hide && !lines3dHidden) {
+    lines3dHidden = LINES3D.filter(l => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none');
+    lines3dHidden.forEach(l => map.setLayoutProperty(l, 'visibility', 'none'));
+  } else if (!hide && lines3dHidden) {
+    lines3dHidden.forEach(l => map.getLayer(l) && map.setLayoutProperty(l, 'visibility', 'visible')); lines3dHidden = null;
+  }
+}
 function update3d() {
   const id = 'stat-3d', c = statCtx, btn = $('#stat3dBtn');
   btn?.setAttribute('aria-pressed', String(!!stat3d)); btn?.classList.toggle('on', !!stat3d);
   if (map.getLayer(id) && (!stat3d || !c || map.getLayer(id).source !== c.lvl)) map.removeLayer(id);
+  lines3d(!!(stat3d && c));
   if (!stat3d || !c) return;
   const max = Math.max(...c.vals.map(v => Math.abs(v))) || 1;
   if (!map.getLayer(id)) { map.addLayer({ id, type: 'fill-extrusion', source: c.lvl, filter: ['has', '_sc'], paint: {} }, map.getLayer(c.lvl + '-line') ? c.lvl + '-line' : undefined); if (map.getPitch() < 30) map.easeTo({ pitch: 55, duration: 800 }); }

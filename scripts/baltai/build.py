@@ -65,9 +65,22 @@ def toll(mask,minA=6,sm=0.7):
   u=unary_union(ps).buffer(sm).buffer(-sm).simplify(0.5)
   return transform(lambda x,y,z=None: tuple(np.array(rbf(np.c_[np.asarray(x)*S,np.asarray(y)*S])).T),u)
 feats=[]; allT=[]
-for part in open('koriakov-gentys.txt').read().strip().split(' / '):
-  k,txt=part.split(' > '); n,c,d=TR[k]
-  gg=toll(runs(txt)).intersection(land).simplify(0.01); allT.append(gg)
+# tarpai tarp genčių (Koriakovo baltos dėmės – menkai gyventi miškai) užpildomi: kiekviena gentis „auginama“ į tuščius
+# langelius, kol užpildo bendrą baltų plotą (bendras kontūras = genčių sąjunga, uždaryta ~50 km); goliadai – atskirai
+parts=[p.split(' > ') for p in open('koriakov-gentys.txt').read().strip().split(' / ')]
+LBL=np.zeros((H//S+2,W//S+2),np.int16)
+for i,(k,txt) in enumerate(parts): LBL[(runs(txt)>0)&(LBL==0)]=i+1
+anyT=(LBL>0).astype(np.uint8)
+ker=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(15,15))
+hull=cv2.morphologyEx(anyT,cv2.MORPH_CLOSE,ker)
+from scipy import ndimage
+hull=ndimage.binary_fill_holes(hull).astype(np.uint8)
+mixM=np.zeros_like(anyT)  # mišrūs plotai neužpildomi
+_,idx=ndimage.distance_transform_edt(LBL==0,return_indices=True)
+FILL=np.where(hull>0,LBL[idx[0],idx[1]],0)
+for i,(k,txt) in enumerate(parts):
+  n,c,d=TR[k]
+  gg=toll(FILL==i+1,sm=0.9).intersection(land).simplify(0.01); allT.append(gg)
   feats.append(F(n,6,gg,c=c,d=d))
 # mišrūs (juostuoti) plotai – baltai kartu su slavais / finais
 mixed=g['res']['mixed'].difference(unary_union(allT).buffer(0.02)).intersection(land)
