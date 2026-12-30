@@ -492,13 +492,20 @@ function lines3d(hide) {
 function update3d() {
   const id = 'stat-3d', c = statCtx, btn = $('#stat3dBtn');
   btn?.setAttribute('aria-pressed', String(!!stat3d)); btn?.classList.toggle('on', !!stat3d);
-  if (map.getLayer(id) && (!stat3d || !c || map.getLayer(id).source !== c.lvl)) map.removeLayer(id);
+  for (const l of [id]) if (map.getLayer(l) && (!stat3d || !c || map.getLayer(l).source !== c.lvl)) map.removeLayer(l);
   lines3d(!!(stat3d && c));
   if (!stat3d || !c) return;
   const max = Math.max(...c.vals.map(v => Math.abs(v))) || 1;
   if (!map.getLayer(id)) { map.addLayer({ id, type: 'fill-extrusion', source: c.lvl, filter: ['has', '_sc'], paint: {} }, map.getLayer(c.lvl + '-line') ? c.lvl + '-line' : undefined); if (map.getPitch() < 30) map.easeTo({ pitch: 55, duration: 800 }); }
   map.setPaintProperty(id, 'fill-extrusion-color', ['coalesce', ['get', '_col'], '#888']);
-  map.setPaintProperty(id, 'fill-extrusion-height', ['*', ['/', ['abs', ['to-number', ['get', '_sc']]], max], STAT3D_H[c.lvl] || 40000]);
+  // neigiamos reikšmės – „duobės“: visa Lietuva pakeliama į plokštikalnę (nulio lygis = didžiausio neigiamo gylis),
+  // teigiamos kyla virš jos, neigiamos įsmenga žemiau (nulio lygį rodo artimų nuliui teritorijų aukštis ir legendos užrašas)
+  const Hm = STAT3D_H[c.lvl] || 40000, mn = Math.min(0, ...c.vals), mxv = Math.max(0, ...c.vals);
+  const neg = mn < 0, zero = neg ? -mn / max * Hm : 0;
+  map.setPaintProperty(id, 'fill-extrusion-height', neg
+    ? ['max', Hm * 0.01, ['+', zero, ['*', ['/', ['to-number', ['get', '_sc']], max], Hm]]]
+    : ['*', ['/', ['abs', ['to-number', ['get', '_sc']]], max], Hm]);
+
   map.setPaintProperty(id, 'fill-extrusion-opacity', 0.92);
   map.setPaintProperty(id, 'fill-extrusion-vertical-gradient', true);
   map.setPaintProperty(c.lvl + '-fill', 'fill-opacity', 0);
