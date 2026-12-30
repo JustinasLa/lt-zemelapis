@@ -27,7 +27,7 @@ window.ROADMAP = [
     ['3D stulpeliai statistikai', 'pakreipus žemėlapį – savivaldybės, seniūnijos ir gyventojų gardelė iškyla pagal reikšmę'], ['Įmonės pagal adresą', 'Registrų centras'], ['Atlyginimai įmonėse', 'Sodros atviri duomenys'], ['ES investicijų projektai', ''],
     ['Viešieji pirkimai', 'pagal savivaldybes'], ['Gyventojų projekcijos ir migracija', ''], ['Palyginimas su Latvija ir Estija', '']] },
   { name: 'Valdžia ir rinkimai', menu: 'Valdžia', items: [
-    ['Seimo rinkimai 2008 ir 2012 m.', 'VRK archyve – tik pagal tuometes apygardas'], ['Savivaldybių vadovybė', 'vicemerai, administracijos direktorius ir pavaduotojas su partija, valdančioji dauguma ir opozicija'], ['Merai ir tarybos iki 2011 m.', ''], ['Apygardų ribų pokyčiai', '']] },
+    ['Seimo rinkimai 2008 ir 2012 m.', 'VRK archyve – tik pagal tuometes apygardas'], ['Merai ir tarybos iki 2011 m.', ''], ['Apygardų ribų pokyčiai', '']] },
   { name: 'Istorija', menu: 'Istorija', items: [
     ['Aukštos raiškos senieji topografiniai žemėlapiai ir jų palyginimas', 'bibliotekų serveriai dažnai neveikia – laikyti patiems, jei leidžia licencija'],
     ['Tikslesnės istorinės sienos', ''], ['Bajorų dvarai ir didikų valdos', 'dvarai taškais, didžiųjų giminių valdos'],

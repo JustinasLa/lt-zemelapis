@@ -679,6 +679,7 @@ async function toggleParcels(on) {
       $('#lyr-parcels').checked = false; return;
     }
     parcelParts.forEach((pt, i) => {
+      if (map.getSource('parcels-' + i)) return; // du įjungimai vienu metu (meta.json dar krauname) – antrą kartą nepridėti
       map.addSource('parcels-' + i, { type: 'vector', url: 'pmtiles://' + new URL(C.parcels + pt.file, document.baseURI).href, attribution: '© Registrų centras (CC BY 4.0)' });
       map.addLayer({ id: 'parcels-fill-' + i, type: 'fill', source: 'parcels-' + i, 'source-layer': 'parcels', minzoom: 14, paint: { 'fill-color': parcelColor(), 'fill-opacity': 0.04 } }, 'sel-line');
       map.addLayer({ id: 'parcels-line-' + i, type: 'line', source: 'parcels-' + i, 'source-layer': 'parcels', minzoom: 14, paint: { 'line-color': parcelColor(), 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.7, 18, 1.8] } }, 'sel-line');
@@ -686,6 +687,7 @@ async function toggleParcels(on) {
     // apžvalgos plytelės (12–13 mastelis, supaprastinti kontūrai, be atributų; scripts/sklypai-apzvalga.py)
     parcelOverview = m.overview || [];
     parcelOverview.forEach((pt, i) => {
+      if (map.getSource('parcels-o-' + i)) return;
       map.addSource('parcels-o-' + i, { type: 'vector', url: 'pmtiles://' + new URL(C.parcels + pt.file, document.baseURI).href, attribution: '© Registrų centras (CC BY 4.0)' });
       map.addLayer({ id: 'parcels-ofill-' + i, type: 'fill', source: 'parcels-o-' + i, 'source-layer': 'parcels', minzoom: 12, maxzoom: 14, paint: { 'fill-color': parcelColor(), 'fill-opacity': 0.02 } }, 'sel-line');
       map.addLayer({ id: 'parcels-oline-' + i, type: 'line', source: 'parcels-o-' + i, 'source-layer': 'parcels', minzoom: 12, maxzoom: 14,
@@ -933,7 +935,17 @@ function leaderRows(lvl, p) {
   const when = m.prev || m.acting ? '' : ' · iškėlė 2023 m.';
   const party = m.party ? `<small>${esc(m.party)}${when}</small>` : '<small>partija nenurodyta</small>';
   const tip = [m.note, m.acting || m.prev ? '' : 'Išrinktas 2023 m. savivaldos rinkimuose.', `Patikrinta ${valdzia.checked}.`].filter(Boolean).join(' ');
-  return `<div class="leader" title="${esc(tip)}"><span>${role}</span><b>${esc(m.name)}</b>${party}${m.note ? `<p class="hint">${esc(m.note)}</p>` : ''}</div>`;
+  // vicemerai, administracijos direktorius ir dauguma – suskleisti po meru (kaip „Daugiau demografijos“), įkeliami atidarius
+  let open = false; try { open = localStorage.getItem('ltz-lead-open') === '1'; } catch { }
+  const more = window.Government ? `<details class="lead-more" data-sav="${esc(p.name)}"${open ? ' open' : ''}><summary>Daugiau apie vadovybę</summary><div class="lead-body"><p class="hint">Įkeliama…</p></div></details>` : '';
+  return `<div class="leader" title="${esc(tip)}"><span>${role}</span><b>${esc(m.name)}</b>${party}${m.note ? `<p class="hint">${esc(m.note)}</p>` : ''}${more}</div>`;
+}
+function leadMoreBind() {
+  const d = document.querySelector('#card details.lead-more'); if (!d) return;
+  const fill = () => { const b = d.querySelector('.lead-body'); if (b.dataset.done) return;
+    Government.load().then(() => { if (!b.isConnected) return; b.dataset.done = '1'; b.innerHTML = Government.leadHtml(d.dataset.sav) || '<p class="hint">Duomenų apie šios savivaldybės vadovybę nėra.</p>'; }); };
+  d.addEventListener('toggle', () => { try { localStorage.setItem('ltz-lead-open', d.open ? '1' : '0'); } catch { } if (d.open) fill(); });
+  if (d.open) fill();
 }
 
 // Valstybės kortelė: Seimas ir viešieji finansai (src/government.js)
@@ -1005,12 +1017,12 @@ function regroupGeo() {
     if (muz) rest.insertBefore(muz, rest.querySelector(':scope > summary').nextSibling);
     if (lv && !lv.querySelector('label.row')) lv.remove();
     const tb = life.querySelector('.tem-box'); tb ? tb.append(rest) : life.append(rest);
-    life.addEventListener('change', () => setTimeout(() => life.querySelectorAll('details.geo-grp').forEach(g => { const el = g.querySelector(':scope > summary .geo-n'); if (el) el.textContent = (n => n ? `(${n})` : '')(g.querySelectorAll('input:checked, .tem-chip.on').length); }), 0));
+    life.addEventListener('change', () => setTimeout(() => life.querySelectorAll('details.geo-grp').forEach(g => { const el = g.querySelector(':scope > summary .geo-n'); if (el) el.textContent = (n => n ? `(${n})` : '')(g.querySelectorAll('input:checked').length); }), 0));
   } else (live || vp || water)?.after(rest);
   for (const g of [live, vp]) if (g && !g.querySelector('label.row')) g.remove();
   // skaitikliai: kiekvienas modulis skaičiuoja tik savo sluoksnius, todėl po kiekvieno pakeitimo perskaičiuojama pagal visą grupę
   const recount = () => root.querySelectorAll('details.geo-grp:not(.geo-nest)').forEach(g => {
-    const n = g.querySelectorAll('input:checked, .tem-chip.on').length, el = g.querySelector(':scope > summary .geo-n'); if (el) el.textContent = n ? `(${n})` : '';
+    const n = g.querySelectorAll('input:checked').length, el = g.querySelector(':scope > summary .geo-n'); if (el) el.textContent = n ? `(${n})` : '';
   });
   root.addEventListener('change', () => setTimeout(recount, 0));
   root.addEventListener('click', e => { if (e.target.closest('.tem-chip')) setTimeout(recount, 0); });
@@ -1111,7 +1123,7 @@ function adminCard(lvl, f, lngLat) {
     </div>
     ${pkgs ? pkgs.buttons('admin', 'data-act-pkg') : ''}
     <p class="prog" id="prog"></p>`);
-  demoMoreBind();
+  demoMoreBind(); leadMoreBind();
   if (lvl === 'savivaldybes' && window.Government) Government.load().then(() => {
     const box = $("#govBox"); if (!box || cardFeature?.f?.properties?.name !== p.name) return; // detailedGeom pakeičia f kopija – lyginti pavadinimą
     const hy = window.hist?.active() && window.hist.year?.();

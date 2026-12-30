@@ -225,7 +225,7 @@
     for (const g of GROUPS) {
       const root = document.querySelector(g.panel); if (!root) continue;
       const h = `<details class="geo-grp ov-grp" id="${g.id}"><summary>${g.title} <span class="geo-n"></span></summary>
-        ${g.items.map(it => `<label class="row"><input type="${g.radio ? 'checkbox' : 'checkbox'}" data-ov="${it.id}"> <b>${esc(it.t)}</b>${it.d ? ` <small>${esc(it.d)}</small>` : ''}</label>`).join('')}</details>`;
+        ${g.items.map(it => `<label class="row"><input type="${g.radio ? 'checkbox' : 'checkbox'}" data-ov="${it.id}"> ${esc(it.t)}${it.d ? ` <small>${esc(it.d)}</small>` : ''}</label>`).join('')}</details>`;
       // Gamtoje – prie kitų temų grupių; Istorijoje ir Tinkluose – skydelio gale
       const host = g.panel === '#geoPanel' ? (root.querySelector('#envGrp') || root.querySelector(':scope > .tem-box') || null) : null;
       if (host) host.insertAdjacentHTML('afterend', h); else root.insertAdjacentHTML('beforeend', h);
