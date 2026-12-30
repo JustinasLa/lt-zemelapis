@@ -1,6 +1,7 @@
 // Informaciniai paketai: paspaudus teritoriją ar sklypą – išsami ataskaita naujame lange (spausdinama / PDF per naršyklę).
 //   design   – projektuotojo paketas (sklypas ar nubraižytas plotas): vieta, kontūras ir LKS94 kampai, reljefas,
-//              gruntai ir dirvožemis, apribojimai (saugomos teritorijos, Natura 2000, potvyniai, paveldas), pastatai,
+//              gruntai ir dirvožemis, apribojimai (saugomos teritorijos, Natura 2000, potvyniai, paveldas), melioracija, miškai,
+//              orientacinė žemės vertė (verčių zona), pastatai su paskirtimi ir esamu užstatymo tankiu,
 //              planavimo dokumentai, 3D failai
 //   nature   – gamtos ir žemės paketas (bet kuris plotas): žemės danga, gruntai, dirvožemis, požeminis vanduo,
 //              saugomos teritorijos, potvyniai, gamtos paveldas
@@ -268,7 +269,7 @@ window.Packages = function (A) {
       <main id="m"></main>
       ${type === 'design' ? `<p class="note noprint" style="margin-top:20px">Beta versija – kol kas nemokamai. Ruošiama išsamesnė versija su tiksliu LiDAR reljefu visoje Lietuvoje, PDF ataskaita ir paketais paštu. <a href="${new URL('paketas/', location.origin + (location.pathname.startsWith('/bandymas') ? '/bandymas/' : '/')).href}" target="_blank" rel="noopener">Užsirašyk į laukiančiųjų sąrašą →</a></p>` : ''}
       <footer><b>Šaltiniai.</b> © Registrų centras (sklypai, ribos, adresai; CC BY 4.0); NŽT – GRPK pastatai ir tinklai${window.ltLidarYear ? ', LiDAR (© Nacionalinė žemės tarnyba, CC BY 4.0)' : ''}; EK JRC DBSM R2025 pastatų aukščiai (CC BY 4.0);
-      Teritorijų planavimo dokumentų registras (planai, reglamentai); VSTT (saugomos teritorijos, Natura 2000); Kultūros vertybių registras (paveldas); AAA (potvyniai, oro tarša, vandenys); NVSC (triukšmo žemėlapiai);
+      Teritorijų planavimo dokumentų registras (planai, reglamentai); VSTT (saugomos teritorijos, Natura 2000); Kultūros vertybių registras (paveldas); NŽT ir savivaldybės (melioracija); Valstybinė miškų tarnyba (miškų kadastras); Registrų centras (verčių zonos); AAA (potvyniai, oro tarša, vandenys); NVSC (triukšmo žemėlapiai);
       Lietuvos geologijos tarnyba (geologija); Valstybės duomenų agentūra (statistika; CC BY 4.0); © OpenStreetMap bendraautoriai (ODbL), OpenFreeMap / © OpenMapTiles; aukščiai – Mapzen / AWS Terrain Tiles;
       ortofoto schemose – ORT10LT © Nacionalinė žemės tarnyba (CC BY 4.0), jei nepasiekiama – Powered by Esri: Esri, Vantor, Earthstar Geographics. Visi šaltiniai – lt-zemelapis.lt → Apie → Šaltiniai ir licencijos.<br>
       Duomenys informaciniai: jie nepakeičia geodezinių matavimų, inžinerinių tyrinėjimų ir oficialių registrų išrašų. Ataskaitos Nr. ${no}.</footer></div></body></html>`);
@@ -1002,6 +1003,145 @@ window.Packages = function (A) {
   }
 
   // ---------- paketai ----------
+  // ---- gyvos ArcGIS (geoportal.lt) užklausos plotui: identify pagal ploto ribų stačiakampį, geometrija – į WGS84 ----
+  const GP_REST = 'https://www.geoportal.lt/mapproxy/rest/services/';
+  const merc = ([lo, la]) => [lo * 20037508.34 / 180, Math.log(Math.tan((90 + la) * Math.PI / 360)) * 6378137];
+  const unmerc = ([x, y]) => [x / 20037508.34 * 180, Math.atan(Math.exp(y / 6378137)) * 360 / Math.PI - 90];
+  function esriToGeo(g, type) {
+    if (!g) return null;
+    if (type === 'esriGeometryPolygon' && g.rings) {
+      // žiedai: išoriniai (pagal laikrodžio rodyklę) ir skylės – turf.intersect užtenka visų žiedų kaip MultiPolygon su skylėmis
+      const outer = [], holes = [];
+      for (const r of g.rings) { const rr = r.map(unmerc); let s = 0; for (let i = 0; i < r.length - 1; i++) s += (r[i + 1][0] - r[i][0]) * (r[i + 1][1] + r[i][1]); (s > 0 ? outer : holes).push(rr); }
+      if (!outer.length) return null;
+      const polys = outer.map(o => [o]);
+      for (const h of holes) { const p = polys.find(pp => turf.booleanPointInPolygon(h[0], turf.polygon([pp[0]]))) || polys[0]; p.push(h); }
+      return polys.length === 1 ? { type: 'Polygon', coordinates: polys[0] } : { type: 'MultiPolygon', coordinates: polys };
+    }
+    if (type === 'esriGeometryPolyline' && g.paths) return { type: 'MultiLineString', coordinates: g.paths.map(p => p.map(unmerc)) };
+    if (type === 'esriGeometryPoint' && g.x != null) return { type: 'Point', coordinates: unmerc([g.x, g.y]) };
+    return null;
+  }
+  async function arcIdentify(service, layers, poly, { bufM = 0, timeout = 25000 } = {}) {
+    const ext = bufM ? turf.buffer(poly, bufM / 1000, { units: 'kilometers' }) : poly;
+    const [w, s, e, n] = turf.bbox(ext), [x0, y0] = merc([w, s]), [x1, y1] = merc([e, n]);
+    const env = [x0, y0, x1, y1].map(v => v.toFixed(1)).join(',');
+    const u = `${GP_REST}${service}/MapServer/identify?f=json&geometry=${env}&geometryType=esriGeometryEnvelope&sr=3857&mapExtent=${env}&imageDisplay=1024,1024,96&tolerance=0&returnGeometry=true&layers=all:${layers}`;
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout);
+    try {
+      const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json(); if (d.error) throw new Error(d.error.message || 'paslaugos klaida');
+      return (d.results || []).map(x => ({ layer: x.layerId, a: x.attributes || {}, g: esriToGeo(x.geometry, x.geometryType) })).filter(x => x.g);
+    } finally { clearTimeout(tm); }
+  }
+  const clipArea = (g, poly) => { try { const x = turf.intersect(turf.featureCollection([turf.feature(poly.geometry || poly), turf.feature(g)])); return x ? { g: x.geometry, a: turf.area(x) } : null; } catch { return null; } };
+  function lenInside(g, poly) { // linijos ilgis plote, m (segmentai skaidomi ~1 m žingsniu)
+    let L = 0; const lines = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
+    for (const l of lines) for (let i = 0; i < l.length - 1; i++) {
+      const a = l[i], b = l[i + 1], d = turf.distance(a, b, { units: 'kilometers' }) * 1000, k = Math.min(400, Math.max(1, Math.ceil(d)));
+      for (let j = 0; j < k; j++) { const t = (j + 0.5) / k; if (turf.booleanPointInPolygon([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], poly)) L += d / k; }
+    }
+    return L;
+  }
+  const tooBig = (poly, km2 = 4) => turf.area(poly) > km2 * 1e6;
+
+  // ---- žemės vertė pagal masinio vertinimo verčių zoną (Registrų centras, 2025-08-01) ----
+  async function valueHtml(poly, p) {
+    const d = await gz('data/tem/verciu-zonos.json.gz'), c = turf.pointOnFeature(poly).geometry.coordinates;
+    const z = d.features.find(f => turf.booleanPointInPolygon(c, f));
+    if (!z) return '<p class="hint">Plotas nepatenka į verčių zonų duomenis.</p>';
+    const q = z.properties, area = turf.area(poly), ar = area / 100, ha = area / 1e4, pur = String(p.purpose || '');
+    const eur = v => fmt(Math.round(v / 100) * 100) + ' €';
+    const lines = [];
+    const add = (lab, per, unit, tot, main) => per && lines.push(`<div class="kv${main ? ' main' : ''}"><span>${lab}</span><b>${fmt(per)} ${unit}${tot ? ` <small>≈ ${eur(tot)} visam plotui</small>` : ''}</b></div>`);
+    const agri = /ūkio/i.test(pur) && !/miškų/i.test(pur), other = /kitos/i.test(pur) || !pur;
+    // bendra suma – tik kai plotas artimas modelio tipiniam sklypui (dideli sklypai vertinami pigiau už arą)
+    const okA = agri && ha >= 0.3 && ha <= 20, okG = other && ar >= 3 && ar <= 30;
+    add('Žemės ūkio paskirties (1 ha sklypui)', q.uv, '€/ha', okA ? q.uv * ha : 0, agri);
+    add('Gyvenamoji teritorija (10 a sklypui)', q.gv, '€/a', okG ? q.gv * ar : 0, other);
+    add('Komercinė (10 a)', q.kv, '€/a', 0); add('Pramonės, sandėliavimo (10 a)', q.pv, '€/a', 0); add('Mėgėjų sodas (6 a)', q.sv, '€/a', 0);
+    return row('Verčių zona', esc(q.zn || '–') + (adminPlace(poly).sav ? ` <small>(${esc(adminPlace(poly).sav.properties.name)})</small>` : ''))
+      + (lines.length ? '<p class="hint">Orientacinė 1 aro (ha) vertė pagal Registrų centro modelį, kai sklypas be apribojimų ir neužstatytas:</p>' + lines.join('') : '')
+      + ((agri && !okA) || (other && !okG) ? '<p class="hint">Bendra suma neskaičiuota: plotas gerokai skiriasi nuo modelio tipinio sklypo (didelių sklypų aro vertė paprastai mažesnė).</p>' : '')
+      + `<p class="hint">Tai modelio vertė tipiniam sklypui, ne šio sklypo vidutinė rinkos vertė: ją lemia ir tikslus plotas, naudojimo būdas, apribojimai, užstatymas. Tikslią sklypo vidutinę rinkos vertę rodo Registrų centro paieška (pagal unikalų numerį).</p>
+      <p class="src">Registrų centras, masinis žemės vertinimas (vertinimo data 2025-08-01, patvirtino NŽT), verčių zonų ribos – perbraižytos iš ataskaitų žemėlapių.</p>`;
+  }
+
+  // ---- melioracija: Mel_DR10LT (NŽT, visa šalis) + savivaldybės Mel_DR2LT (drenažas, grioviai) ----
+  async function melHtml(poly, place) {
+    if (tooBig(poly)) return '<p class="hint">Plotas per didelis melioracijos užklausai (daugiau kaip 4 km²).</p>';
+    const total = turf.area(poly), slug = window.ltMelSlug?.(place.sav?.properties.name || '');
+    const [dr10, dr2] = await Promise.all([
+      arcIdentify('nzt_mel_dr10lt', '3,4,6', poly).catch(e => ({ err: e.message || String(e) })),
+      slug ? arcIdentify('vzf_mel_dr2lt_' + slug, '0,1,3,4,5,8', poly, { bufM: 20 }).catch(e => ({ err: e.message || String(e) })) : Promise.resolve(null)]);
+    let h = '', hasMel = false;
+    const items = [];
+    if (dr10.err) h += `<p class="hint">Melioracinės būklės duomenų gauti nepavyko (${esc(dr10.err)}).</p>`;
+    else {
+      const sum = id => { let a = 0; for (const x of dr10.filter(r => r.layer === id)) { const c = clipArea(x.g, poly); if (c) { a += c.a; items.push({ id, g: c.g }); } } return a; };
+      const mel = sum(6), bad = sum(3), out = sum(4); hasMel = mel > 1;
+      h += row('Melioruota žemė plote', mel > 1 ? `${pct(mel, total)} <small>${fmtArea(mel)}</small>` : 'nėra')
+        + (bad > 1 ? row('Iš jos blogos būklės', `${pct(bad, total)} <small>${fmtArea(bad)}</small>`) : '')
+        + (out > 1 ? row('Iš apskaitos išimti melioruoti plotai', `${pct(out, total)} <small>${fmtArea(out)}</small>`) : '');
+    }
+    const lns = [];
+    if (dr2 && !dr2.err) {
+      const L = (id) => dr2.filter(r => r.layer === id).reduce((s, x) => { const l = lenInside(x.g, poly); if (l > 0.5) lns.push({ id, g: x.g }); return s + l; }, 0);
+      const coll = L(4), dren = L(5), ditch = L(3), hydro = L(1);
+      const pts = dr2.filter(r => r.layer === 0 && turf.booleanPointInPolygon(r.g.coordinates, poly)).length;
+      const sys = dr2.filter(r => r.layer === 8).reduce((s, x) => s + (clipArea(x.g, poly)?.a || 0), 0);
+      const diam = [...new Set(dr2.filter(r => r.layer === 4 && lns.some(l => l.g === r.g)).map(r => r.a.R_SKERS).filter(v => v && v !== 'Null'))].sort((x, y) => parseFloat(x) - parseFloat(y)).slice(0, 6);
+      h += '<h3>Drenažas ir grioviai (savivaldybės duomenys, M 1:2 000)</h3>'
+        + row('Drenažo sistemos plote', sys > 1 ? `${pct(sys, total)} <small>${fmtArea(sys)}</small>` : 'nėra')
+        + row('Drenažo rinktuvai', coll > 0.5 ? fmtLen(coll) + (diam.length ? ` <small>(skersmuo ${diam.map(esc).join(', ')} mm)</small>` : '') : 'nėra')
+        + row('Drenažo sausintuvai', dren > 0.5 ? fmtLen(dren) : 'nėra') + row('Grioviai', ditch > 0.5 ? fmtLen(ditch) : 'nėra')
+        + (hydro > 0.5 ? row('Kiti linijiniai hidrotechniniai statiniai', fmtLen(hydro)) : '') + (pts ? row('Šuliniai ir kiti taškiniai statiniai', fmt(pts)) : '');
+    } else if (dr2?.err) h += `<p class="hint">Savivaldybės drenažo duomenų gauti nepavyko (${esc(dr2.err)}).</p>`;
+    else h += '<p class="hint">Šiai savivaldybei detalių drenažo (Mel_DR2LT) duomenų geoportale nėra.</p>';
+    if (items.length || lns.length) {
+      const ext = turf.buffer(poly, Math.max(0.01, Math.sqrt(total) * 0.12 / 1000), { units: 'kilometers' });
+      const COL = { 6: '#74c0fc', 3: '#ff8787', 4: '#ced4da', 3.1: '#15aabf', 4.1: '#1864ab', 5: '#4dabf7', 1: '#5f3dc4' };
+      const svgItems = [...items.map(x => ({ g: x.g, fill: COL[x.id], fop: 0.45, stroke: COL[x.id], sw: 0.8 })),
+        ...lns.map(x => ({ g: x.g, stroke: COL[x.id === 3 ? 3.1 : x.id === 4 ? 4.1 : x.id], sw: x.id === 4 || x.id === 3 ? 2 : 1 }))];
+      const lg = [['#74c0fc', 'melioruota žemė'], ...(items.some(x => x.id === 3) ? [['#ff8787', 'blogos būklės']] : []),
+        ...(lns.some(x => x.id === 4) ? [['#1864ab', 'drenažo rinktuvai', 'line']] : []), ...(lns.some(x => x.id === 5) ? [['#4dabf7', 'sausintuvai', 'line']] : []), ...(lns.some(x => x.id === 3) ? [['#15aabf', 'grioviai', 'line']] : [])];
+      h = `<div class="vis"><div>${planSvg(ext, svgItems, { poly, legend: lg, legendAt: 'bl' })}</div><div>${h}</div></div>`;
+    }
+    return h + (hasMel || lns.length ? '<p class="note">Plote yra melioracijos statinių. Statant ar kasant būtinos melioracijos techninės sąlygos (savivaldybė), o pažeistą drenažą reikia pertvarkyti, kad neužmirktų ir kaimyniniai sklypai. Melioracijos statinių apsaugos zonose galioja apribojimai (Specialiųjų žemės naudojimo sąlygų įstatymas).</p>' : '')
+      + '<p class="src">Mel_DR10LT – melioracinė būklė (NŽT, ŽŪDC), Mel_DR2LT – savivaldybių melioracijos statiniai (geoportal.lt). Duomenys gali būti netikslūs ar nepilni – prieš kasant pasitikslinkite savivaldybėje.</p>';
+  }
+
+  // ---- miškai: Miškų valstybės kadastras (VMT) ----
+  const TREE = { P: 'pušis', E: 'eglė', 'Ą': 'ąžuolas', A: 'ąžuolas', U: 'uosis', K: 'klevas', L: 'liepa', B: 'beržas', D: 'drebulė', J: 'juodalksnis', Bt: 'baltalksnis', G: 'guoba', Gl: 'gluosnis', T: 'tuopa', Bl: 'blindė', M: 'maumedis', Sk: 'skroblas', Vk: 'vinkšna' };
+  const FGRP = { 1: 'I grupė – rezervatiniai miškai', 2: 'II grupė – specialiosios paskirties miškai', 3: 'III grupė – apsauginiai miškai', 4: 'IV grupė – ūkiniai miškai' };
+  async function forestHtml(poly) {
+    if (tooBig(poly)) return '<p class="hint">Plotas per didelis miškų užklausai (daugiau kaip 4 km²).</p>';
+    const total = turf.area(poly);
+    const [mkd, grp] = await Promise.all([arcIdentify('vmt_mkd', '1', poly), arcIdentify('vmt_miskai', '3,7,8', poly).catch(() => [])]);
+    const stands = [];
+    for (const x of mkd) { const c = clipArea(x.g, poly); if (c && c.a > 1) stands.push({ a: x.a, g: c.g, area: c.a }); }
+    const forest = stands.reduce((s, x) => s + x.area, 0);
+    if (forest < 1) return '<p class="hint">Plote miško žemės pagal Miškų valstybės kadastrą nėra.</p><p class="src">Miškų valstybės kadastras – Valstybinė miškų tarnyba.</p>';
+    const bySp = new Map(); for (const x of stands) { const k = TREE[x.a.VMR] || (x.a.VMR && x.a.VMR !== 'Null' ? x.a.VMR : 'neapaugusi miško žemė'); bySp.set(k, (bySp.get(k) || 0) + x.area); }
+    const ages = stands.map(x => +x.a.AMZ).filter(v => v > 0), hs = stands.map(x => parseFloat(String(x.a.H).replace(',', '.'))).filter(v => v > 0);
+    const gsum = new Map(), kmb = [], vr = [];
+    for (const x of grp) { const c = clipArea(x.g, poly); if (!c || c.a < 1) continue;
+      if (x.layer === 7) { const gr = x.a.grupe ?? x.a['Miškų grupė']; const k = FGRP[+gr] || ('Miškų grupė ' + gr); gsum.set(k, (gsum.get(k) || 0) + c.a); }
+      else if (x.layer === 3) kmb.push(c.a); else if (x.layer === 8) vr.push(c.a); }
+    const kv = [...new Set(stands.map(x => x.a.kv_nr).filter(v => v && v !== 'Null'))].slice(0, 6);
+    let h = row('Miško žemė plote', `<b>${pct(forest, total)}</b> <small>${fmtArea(forest)}</small>`) + row('Taksacinių sklypų', fmt(stands.length) + (kv.length ? ` <small>(kvartalai ${kv.map(esc).join(', ')})</small>` : ''))
+      + [...bySp].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, a]) => row('Vyrauja: ' + esc(k), `${pct(a, forest)} miško <small>${fmtArea(a)}</small>`)).join('')
+      + (ages.length ? row('Medynų amžius', `${fmt(Math.min(...ages))}–${fmt(Math.max(...ages))} m.`) : '') + (hs.length ? row('Medžių aukštis', `${fmt(Math.min(...hs), 0)}–${fmt(Math.max(...hs), 0)} m`) : '')
+      + [...gsum].map(([k, a]) => row(esc(k), `${pct(a, total)} <small>${fmtArea(a)}</small>`)).join('')
+      + (kmb.length ? row('Kertinės miško buveinės', `${fmtArea(kmb.reduce((s, v) => s + v, 0))}`) : '') + (vr.length ? row('Valstybinės reikšmės miškai', `${fmtArea(vr.reduce((s, v) => s + v, 0))}`) : '');
+    const ext = turf.buffer(poly, Math.max(0.01, Math.sqrt(total) * 0.12 / 1000), { units: 'kilometers' });
+    const svg = planSvg(ext, stands.map(x => ({ g: x.g, fill: '#2f9e44', fop: 0.4, stroke: '#2b8a3e', sw: 0.8 })), { poly, legend: [['#2f9e44', 'miško žemė (kadastras)']], legendAt: 'bl' });
+    const sliver = forest / total < 0.02;
+    return `<div class="vis"><div>${svg}</div><div>${h}</div></div>
+      ${sliver ? '<p class="hint">Miško žemė užima tik ploto kraštą – tikėtina, kad tai ribų nesutapimas su miškų kadastru. Jei miškas sklype iš tiesų yra, galioja toliau nurodyti apribojimai.</p>' : ''}
+      <p class="${sliver ? 'hint' : 'note'}">Miško žemėje statyti galima tik išimtiniais atvejais: miško žemę paversti kitomis naudmenomis leidžiama tik Miškų įstatymo (11 str.) ir Vyriausybės nustatytais atvejais, su kompensavimu. Kertinėse miško buveinėse ir I–II grupės miškuose ūkinė veikla dar labiau ribojama.</p>
+      <p class="src">Miškų valstybės kadastras ir miškų grupės – Valstybinė miškų tarnyba (geoportal.lt). Medynų duomenys – iš paskutinės inventorizacijos.</p>`;
+  }
   async function design(w, poly, meta) {
     const area = turf.area(poly), place = adminPlace(poly), p = meta.props || {};
     const c = place.c, [E, N] = toLKS94(c[0], c[1]);
@@ -1021,6 +1161,7 @@ window.Packages = function (A) {
       if (el && kv) el.outerHTML = row('Kadastro vietovė', esc(kv.properties.kodas));
     }).catch(() => {});
     await Promise.all([
+      section(w, 'Žemės vertė (orientacinė)', () => valueHtml(poly, p)),
       section(w, 'Ką ir kur galima statyti', () => buildHtml(poly)),
       section(w, 'Projektavimo sąlygos vietai', () => designCondHtml(poly, place)),
       section(w, 'Prisijungimai ir atstumai', () => connectHtml(poly)),
@@ -1036,6 +1177,8 @@ window.Packages = function (A) {
       }),
       section(w, 'Gruntai, dirvožemis ir žemės danga', geoSec(poly, ['litho', 'geom', 'soil', 'erosion', 'peat', 'corine', 'agri', 'gwb'])),
       section(w, 'Apribojimai', () => constraintsHtml(poly, area)),
+      section(w, 'Melioracija', () => melHtml(poly, place)),
+      section(w, 'Miškai', () => forestHtml(poly)),
       section(w, 'Kultūros ir gamtos paveldas', () => heritageHtml(poly)),
       section(w, 'Esami pastatai', async () => {
         if (!A.buildings) return '<p class="hint">Pastatų duomenys nepasiekiami.</p>';
@@ -1044,7 +1187,13 @@ window.Packages = function (A) {
         const inside = b.list.filter(x => turf.booleanPointInPolygon(x.c, poly));
         const hs = b.list.map(x => x.h || 0).sort((a, c2) => a - c2);
         const by = new Map(); for (const x of b.list) { const u = A.buildings.useName(x.p?.u) || 'Kita'; by.set(u, (by.get(u) || 0) + 1); }
-        return row('Pastatų plote', fmt(inside.length)) + row('Pastatų plote ir 50 m aplink', fmt(b.list.length)) + row('Aukštis', `${fmt(hs[0], 1)}–${fmt(hs[hs.length - 1], 1)} m <small>(mediana ${fmt(hs[hs.length >> 1], 1)} m)</small>`)
+        // pastatai pačiame plote: paskirtis registre, užstatytas plotas, aukštis; dabartinis užstatymo tankis
+        const ins = inside.map(x => ({ u: A.buildings.useName(x.p?.u) || 'paskirtis nežinoma', a: turf.area(clipArea(x.geom, poly)?.g || x.geom), h: x.h })).sort((x, y) => y.a - x.a);
+        const foot = ins.reduce((t, x) => t + x.a, 0);
+        const tbl = ins.length ? `<h3>Pastatai plote</h3><table class="regs"><tr><th>#</th><th>Paskirtis registre</th><th>Užstatytas plotas</th><th>Aukštis</th></tr>${ins.slice(0, 25).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.u)}</td><td>${fmtArea(x.a)}</td><td>${x.h ? fmt(x.h, 1) + ' m' : '–'}</td></tr>`).join('')}</table>${ins.length > 25 ? `<p class="hint">Dar ${ins.length - 25} pastatų.</p>` : ''}`
+          + row('Užstatyta pastatais', `${fmtArea(foot)} <small>– dabartinis užstatymo tankis ≈ ${pct(foot, turf.area(poly))}</small>`)
+          + '<p class="hint">Paskirtis – iš Nekilnojamojo turto registro taško pastato kontūre; „nežinoma“ – kai kontūre registro taško nėra (neįregistruotas ar pagalbinis statinys). Plotas – pagal kontūrą, ne registre įrašytas bendras plotas.</p>' : '';
+        return tbl + row('Pastatų plote', fmt(inside.length)) + row('Pastatų plote ir 50 m aplink', fmt(b.list.length)) + row('Aukštis', `${fmt(hs[0], 1)}–${fmt(hs[hs.length - 1], 1)} m <small>(mediana ${fmt(hs[hs.length >> 1], 1)} m)</small>`)
           + [...by.entries()].sort((a, c2) => c2[1] - a[1]).slice(0, 8).map(([u, n]) => row(esc(u), fmt(n))).join('')
           + `<p class="src">Kontūrai – GRPK (SSVA), aukščiai – ${b.lidar ? 'LiDAR matavimas (vidutinis stogo aukštis; NŽT Lidar_DR_LT)' : 'ES DBSM, OSM arba įvertis pagal paskirtį'}. Pastatai įtraukiami į 3D failus.</p>`;
       }),

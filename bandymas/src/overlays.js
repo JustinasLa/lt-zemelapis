@@ -197,6 +197,9 @@
   const viaOvx = (u, clip) => u.replace(/^https:\/\//, `ovx://${clip || 'x'}/`);
   const melUrl = slug => `${R}vzf_mel_dr2lt_${slug}/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true&f=image`;
   const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // savivaldybės pavadinimas → Mel_DR2LT paslaugos dalis (naudoja ir projektuotojo paketas)
+  window.ltMelSlug = name => { const nm = fold(String(name).split(' ').slice(0, String(name).startsWith('Kazlų') ? 2 : 1).join(' ')).replace(/\s+/g, '_');
+    return nm ? MEL_SLUGS.find(x => nm.slice(0, 4) === x.slice(0, 4) && (x !== 'kazlu_ruda' || nm.startsWith('kazlu'))) || null : null; };
 
 
   // pakrantės apsaugos juostos ir vandens apsaugos zonos aplink plotą (2D planui, paketams): GetFeatureInfo su geometrija keliuose taškuose

@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-30', 'Projektuotojo pakete – keturi nauji skyriai: melioracija (melioruota žemė, drenažo rinktuvai ir sausintuvai, grioviai su schema), miškai (miško žemė pagal miškų kadastrą, vyraujantys medžiai, amžius, miškų grupė, kertinės buveinės), orientacinė žemės vertė pagal Registrų centro verčių zoną ir išsamesni esami pastatai – kiekvieno paskirtis registre, užstatytas plotas ir dabartinis užstatymo tankis.'],
     ['2026-12-29', 'Telefone pataisyta: pasukus ekraną ir atsukus atgal žemėlapis likdavo paslinktas – dingdavo pagrindo mygtukas, o paspaudimai pataikydavo ne ten. Dabar puslapis nebegali pasislinkti, o pasukus žemėlapio dydis perskaičiuojamas.'],
     ['2026-12-29', 'Sklypo kortelėje – nauja eilutė „Pastatai sklype“: kokie pastatai jame įregistruoti (pvz. vieno buto gyvenamasis namas, garažas). Kai sklypo paskirtis tik „Kitos paskirties žemė“, taip matyti, kas jame iš tikrųjų stovi. Saulės spinduliuotės žemėlapis – smulkesnė gradacija (kas 2 kWh/m²) ir ryškesnė spalvų skalė.'],
     ['2026-12-29', 'Dalijantis nuoroda dabar išsaugo ir ortofoto pagal metus būseną: pasirinktus metus, palyginimą „užuolaida“ ir skirtuko vietą – gavėjas mato lygiai tą patį vaizdą.'],
