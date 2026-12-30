@@ -1099,9 +1099,12 @@ function adminCard(lvl, f, lngLat) {
   // bendrasis planas: savivaldybei – jos, seniūnijai – jos savivaldybės
   const bpMuni = lvl === 'savivaldybes' ? f : lvl === 'seniunijos' ? parentOf(f, 'savivaldybes') : null;
   // priartinus ir paspaudus ne ant sklypo – pasiūlymas nubraižyti savo teritoriją (paketai veikia ir brėžiniams)
-  const drawTip = map.getZoom() >= 14 && lvl !== 'apskritys'
-    ? `<div class="draw-tip"><p>${$('#lyr-parcels')?.checked ? 'Čia sklypo nėra (pvz., kelias, vanduo ar neįregistruota žemė).' : 'Ieškai sklypo? Įjunk „Žemės sklypai“ meniu „Sklypai“.'}
-        Gali <b>nubraižyti savo teritoriją</b> – gausi tuos pačius paketus, 2D planą ir 3D failus kaip sklypui.</p><button data-act="drawHere" class="primary">Braižyti teritoriją</button></div>` : '';
+  // neerzinti: išjungiama „Nebesiūlyti“ arba pabandžius braižyti; per vieną apsilankymą – ne daugiau 2 kartų
+  let tipOk = false; try { tipOk = localStorage.getItem('ltz-drawtip-off') !== '1' && +(sessionStorage.getItem('ltz-drawtip-n') || 0) < 2; } catch { }
+  const drawTip = tipOk && map.getZoom() >= 14 && lvl !== 'apskritys'
+    ? `<div class="draw-tip"><button class="iconbtn draw-tip-x" data-act="drawTipOff" title="Nebesiūlyti" aria-label="Nebesiūlyti">×</button><p>${$('#lyr-parcels')?.checked ? 'Čia sklypo nėra (pvz., kelias, vanduo ar neįregistruota žemė).' : 'Ieškai sklypo? Įjunk „Žemės sklypai“ meniu „Sklypai“.'}
+        Gali <b>nubraižyti savo teritoriją</b> – gausi tuos pačius paketus, 2D planą ir 3D failus kaip sklypui.</p><button data-act="drawHere" class="primary">Braižyti teritoriją</button> <button class="linkbtn" data-act="drawTipOff">Nebesiūlyti</button></div>` : '';
+  if (drawTip) try { sessionStorage.setItem('ltz-drawtip-n', String(+(sessionStorage.getItem('ltz-drawtip-n') || 0) + 1)); } catch { }
   showCard(`
     <p class="eyebrow">${esc(p.gap ? "Savivaldybės dalis be seniūnijų" : LEVELS[lvl].label)}${parent ? ' · ' + esc(parent) : ''}</p>
     <div class="card-head"><h3>${esc(p.name)}</h3><img class="coa" alt="${esc(p.name)} herbas" hidden></div>${drawTip}
@@ -1657,7 +1660,8 @@ function bindUI() {
       return;
     }
     const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
-    if (a === 'drawHere') { hideCard?.(); openDraw(true, true); setTool('polygon'); return; }
+    if (a === 'drawHere') { try { localStorage.setItem('ltz-drawtip-off', '1'); } catch { } hideCard?.(); openDraw(true, true); setTool('polygon'); return; }
+    if (a === 'drawTipOff') { try { localStorage.setItem('ltz-drawtip-off', '1'); } catch { } document.querySelector('#card .draw-tip')?.remove(); return; }
     if (a === 'merge' && cardFeature) { mergeApi.fromCard(cardFeature); return; }
     if (a === 'edit') startEdit();
     if (a === 'bp') {
