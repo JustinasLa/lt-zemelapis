@@ -12,6 +12,7 @@ window.STAT_POP = { t: 's3r167_m3010214_lt', sel: { gyvenamoji_vietove: 'Miestas
 window.STAT_PRESETS = [
   { cat: 'Gyventojai', items: [
     { id: 'gyv', label: 'Gyventojų skaičius', t: 's3r167_m3010214_lt', sel: { gyvenamoji_vietove: 'Miestas ir kaimas' } },
+    { id: 'gyvsen', label: 'Gyventojų skaičius pagal seniūnijas (2021 m. surašymas)', custom: 'senpop' },
     { id: 'tankis', label: 'Gyventojų tankis', t: 's3r170_m3010211_2_lt', unit: 'gyv./km²' },
     { id: 'tankis1km', label: 'Tankis detaliau (2021 m. surašymas)', custom: 'grid' },
     { id: 'kaimo', label: 'Kaimo gyventojų dalis', t: 's3r167_m3010214_lt', ratio: { dim: 'gyvenamoji_vietove', num: 'Kaimas', den: 'Miestas ir kaimas' }, unit: '%' },

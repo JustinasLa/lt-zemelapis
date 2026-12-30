@@ -386,8 +386,8 @@ function initStats() {
     custom: { grid: {
       show: on => themes?.toggle('pop', on),
       // seniūnijų tankis iš 1 km gardelės (scripts/gyventojai-seniunijos.py)
-      senValues: async () => { await loadSenPop(); const m = new Map();
-        data.seniunijos.features.forEach((f, i) => { const v = f.properties.gap ? f.properties.pop2021 : SEN_POP?.[i], a = f.properties.plotas_km2; if (v != null && a) m.set(f.properties._k, Math.round(v / a * 10) / 10); }); return m; }
+      senValues: async (mode) => { await loadSenPop(); const m = new Map();
+        data.seniunijos.features.forEach((f, i) => { const v = f.properties.gap ? f.properties.pop2021 : SEN_POP?.[i], a = f.properties.plotas_km2; if (v != null && (a || mode === 'pop')) m.set(f.properties._k, mode === 'pop' ? Math.round(v) : Math.round(v / a * 10) / 10); }); return m; }
     } }
   });
   catalog.ready.then(c => { if (c) $$('.statCatN').forEach(x => x.textContent = c.n.toLocaleString('lt-LT')); });

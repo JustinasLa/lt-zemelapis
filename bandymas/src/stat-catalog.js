@@ -138,7 +138,7 @@
         <div class="field"><label for="pcPer">Laikotarpis</label><select id="pcPer"></select></div>${cmpBox('pc-cmp')}<p class="hint pc-note"></p></div>`;
       root.innerHTML = presets.map((c, ci) =>
         `<details class="pc"${st.open === ci ? ' open' : ''} data-ci="${ci}"><summary>${esc(c.cat)}</summary><ul>` +
-        c.items.map(it => `<li><button type="button" data-id="${esc(it.id)}" class="${st.item?.id === it.id ? 'on' : ''}">${esc(it.label)}</button>${st.item?.id === it.id ? (it.custom ? customBox() : selBox) : ''}</li>`).join('') +
+        c.items.map(it => `<li><button type="button" data-id="${esc(it.id)}" class="${st.item?.id === it.id ? 'on' : ''}">${esc(it.label)}</button>${st.item?.id === it.id ? (it.custom === 'senpop' ? `<div class="pc-sel"><p class="hint pc-note">Kiek žmonių gyvena kiekvienoje seniūnijoje – 2021 m. gyventojų ir būstų surašymo duomenys, suskaičiuoti iš 1 km gardelės. Naujesnių oficialių duomenų seniūnijų lygiu VDA neskelbia. Miestuose be seniūnijų – miesto gyventojai.</p></div>` : it.custom ? customBox() : selBox) : ''}</li>`).join('') +
         `</ul></details>`).join('');
       if (st.spec) renderSel();
     }
@@ -157,7 +157,7 @@
       const values = await g.senValues(); if (st.item?.custom !== 'grid' || st.mode !== 'sen') return;
       onChange({ id: 'tankis1km', label: 'Gyventojų tankis', sub: '', period: '2021', unit: 'gyv./km²', values, source: 'Valstybės duomenų agentūra, 2021 m. surašymas (1 km gardelė, CC BY 4.0)' });
     }
-    function leaveCustom() { if (st.item?.custom) { custom.grid?.show(false); st.mode = null; } }
+    function leaveCustom() { if (st.item?.custom === 'grid') custom.grid?.show(false); if (st.item?.custom) st.mode = null; }
 
     // ar lygiui yra bent vieno laikotarpio duomenų
     const hasLevel = lvl => sortedPer(st.spec.tab).some(([, i]) => computeSpec(st.spec, lvl, i).values.size > 0);
@@ -165,6 +165,13 @@
     async function choose(id) {
       const it = presets.flatMap(c => c.items).find(x => x.id === id); if (!it) return;
       leaveCustom();
+      if (it.custom === 'senpop') {
+        st.item = it; st.spec = null; st.open = presets.findIndex(c => c.items.includes(it)); render();
+        setLevel('seniunijos');
+        const values = await custom.grid.senValues('pop'); if (st.item !== it) return;
+        onChange({ id: 'gyvsen', label: 'Gyventojų skaičius', sub: 'pagal seniūnijas', period: '2021', unit: 'gyv.', values, source: 'Valstybės duomenų agentūra, 2021 m. gyventojų ir būstų surašymas (1 km gardelė, CC BY 4.0)' });
+        return;
+      }
       if (it.custom) { st.item = it; st.spec = null; st.open = presets.findIndex(c => c.items.includes(it)); setMode('grid'); return; }
       st.item = it; st.spec = null; st.open = presets.findIndex(c => c.items.includes(it)); render();
       root.querySelector('.pc-note').textContent = 'Įkeliama…';
