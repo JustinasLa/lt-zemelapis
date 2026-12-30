@@ -6,6 +6,8 @@ window.History = (map) => {
   // k – ribų rinkinys; w – kokių metų mūšiai ir įvykiai rodomi šiame kadre
   // Kadrai – svarbiausi valstybės momentai (sienų pokyčiai, karai, unijos); k – ribų rinkinys (artimiausias turimas žemėlapis)
   const EP = [
+    { y: -500, yl: 'VI–III a. pr. Kr.', k: 'gelezies', t: 'Baltų archeologinės kultūros geležies amžiuje', d: 'Ankstyvajame geležies amžiuje baltų protėviai gyveno plačiai – nuo Vyslos iki Dniepro ir Okos aukštupių. Archeologai išskiria kelias kultūras: brūkšniuotosios keramikos (lietuvių, latgalių, sėlių, žiemgalių protėviai), Dniepro–Dauguvos (rytiniai baltai), Vakarų baltų pilkapių grupes ir kitas. Ribos apytikslės, pagal M. Gimbutienę (1963). Paspausk kultūros pavadinimą – trumpas aprašas.' },
+    { y: 900, yl: 'IX a. pab. – X a. pr.', k: 'ix', t: 'Baltai ir jų kaimynai IX–X a.', d: 'Prieš pirmąjį Lietuvos paminėjimą baltų gentys jau gyveno siauresniame plote: rytinius baltus buvo apgyvendinę slavai krivičiai, dregovičiai ir viatičiai, o prie Protvos išliko tik goliadai. Šiaurėje kaimynai – finų kilmės lyviai, estai ir vodai. Baltų gyventos salos tarp miškų; baltos dėmės – menkai gyventi plotai. Pagal Ju. Koriakovo žemėlapį (2007), apytiksliai.' },
     { y: 98, k: 'gentys', t: 'Aisčiai Tacito „Germanijoje“', d: 'Romėnų istorikas Tacitas aprašė aisčius – gintarą renkančią tautą prie Baltijos jūros. Tai pirmoji žinia apie baltus. Žemėlapyje – baltų gentys ir jų žemės XI–XII a. pagal lietuviškų istorijos atlasų schemą; šviesiau – mišriai gyvenami plotai. Ribos apytikslės.' },
     { y: 1009, k: 'gentys', t: 'Pirmasis Lietuvos vardo paminėjimas', d: 'Kvedlinburgo analuose rašoma, kad „Rusios ir Lietuvos pasienyje“ nužudytas misionierius šv. Brunonas. Lietuviai, žemaičiai, kuršiai, žiemgaliai, sėliai, latgaliai, prūsai ir jotvingiai dar gyveno atskiromis žemėmis. Ribos apytikslės, pagal lietuviškų istorijos atlasų schemą „Baltai XI–XII a.“.' },
     { y: 1219, k: 'gentys', t: 'Sutartis su Voluine – 21 kunigaikštis', d: 'Lietuvos ir žemaičių kunigaikščiai (tarp jų – Živinbudas, Daujotas, Dausprungas ir jaunasis Mindaugas) sudarė taiką su Voluine. Tai rodo, kad žemės jau veikė kartu. Netoliese įsikūrė Kalavijuočių (1202) ir Kryžiuočių ordinai.' },
@@ -79,7 +81,7 @@ window.History = (map) => {
     { y: 2015, k: 'now', t: 'Euras', d: 'Lietuva įsivedė eurą. Merai pirmą kartą renkami tiesiogiai.' }];
   EP.sort((a, b) => a.y - b.y);
   const ERAS = [
-    { n: 'Baltų gentys', from: 98, to: 1236 },
+    { n: 'Baltų gentys', from: -600, to: 1236, fl: 'VI a. pr. Kr.' },
     { n: 'Senoji Lietuva', from: 1236, to: 1795 },
     { n: 'Imperijų laikai', from: 1795, to: 1918 },
     { n: 'Tarpukaris', from: 1918, to: 1940, yearly: true },
@@ -162,13 +164,15 @@ window.History = (map) => {
   const showNb = () => $('#histNb')?.checked, showPoi = () => $('#histPoi')?.checked !== false;
 
   // tarpukario apskritys ir valsčiai (data/istorija/tarpukaris.json, scripts/tarpukaris.py) – vidiniai vienetai 1918–1940 m.
+  let senP = null; // baltų senovė: data/istorija/baltai-senove.json (scripts/baltai/build.py) – įkeliama tik atsidarius šiems kadrams
+  const loadSen = () => senP || (senP = fetch('data/istorija/baltai-senove.json?v=' + (window.APP_V || '')).then(r => r.json()).then(j => Object.assign(data, j)).catch(() => {}));
   let tarp = null, tarpP = null;
   const loadTarp = () => tarpP || (tarpP = fetch('data/istorija/tarpukaris.json').then(r => r.json()).then(j => { tarp = j.features; }).catch(() => { tarp = []; }));
   async function ensure() {
     if (data) return;
     [data, pois] = await Promise.all([fetch('data/istorija-v2.json?v=' + (window.APP_V || ''), { cache: 'no-cache' }).then(r => r.json()), fetch('data/istorija-vietos.json?v=' + (window.APP_V || ''), { cache: 'no-cache' }).then(r => r.json()).catch(() => [])]);
     const fc = { type: 'FeatureCollection', features: [] };
-    const HA = 'Istorinės sienos: Atlas Fontium (IH PAN), A. Ourednik „historical-basemaps“ (GPL-3.0), CShapes 2.0 (ETH Zürich), Natural Earth; partizanų apygardos – LGGRTC (genocid.lt); baltų gentys – pagal lietuviškų istorijos atlasų schemą „Baltai XI–XII a.“; rekonstrukcija – lt-zemelapis.lt';
+    const HA = 'Istorinės sienos: Atlas Fontium (IH PAN), A. Ourednik „historical-basemaps“ (GPL-3.0), CShapes 2.0 (ETH Zürich), Natural Earth; partizanų apygardos – LGGRTC (genocid.lt); baltų gentys – pagal lietuviškų istorijos atlasų schemą „Baltai XI–XII a.“; geležies amžiaus kultūros – pagal M. Gimbutienę (1963), perbraižyta iš Joostik žemėlapio (Wikimedia Commons, CC BY-SA 3.0); IX–X a. – pagal Ju. Koriakovo žemėlapį (Wikimedia Commons, CC BY-SA 3.0), perbraižyta, apytiksliai; rekonstrukcija – lt-zemelapis.lt';
     map.addSource('hist', { type: 'geojson', data: fc, attribution: HA });
     map.addSource('hist-nb', { type: 'geojson', data: fc });
     map.addSource('hist-occ', { type: 'geojson', data: fc });
@@ -190,7 +194,8 @@ window.History = (map) => {
     map.addLayer({ id: 'hist-occ-line', type: 'line', source: 'hist-occ', paint: { 'line-color': '#c1121f', 'line-width': 1.6, 'line-dasharray': [2, 1.5] } });
   }
   const setData = (id, feats) => map.getSource(id)?.setData({ type: 'FeatureCollection', features: feats });
-  const label = () => ERAS[era].yearly ? (year === 2026 ? 'Dabar' : year + ' m.') : EP[idx].y + ' m.';
+  const yLab = y => y < 0 ? -y + ' m. pr. Kr.' : y + ' m.';
+  const label = () => ERAS[era].yearly ? (year === 2026 ? 'Dabar' : year + ' m.') : (EP[idx].yl || yLab(EP[idx].y));
   // pavadinimų ir ženklų „išretinimas“: iš toli persidengiantys užrašai paslepiami, svarbesni (valstybės, didesni plotai) – lieka
   const PRIO = c => /\blt\b/.test(c) ? 100 : /\bpl\b/.test(c) ? 90 : /\bup\b/.test(c) ? 85 : /\bpart\b/.test(c) ? 80 : /\bvas\b/.test(c) ? 70 : /\bocc\b/.test(c) ? 60 : /\bcap\b/.test(c) ? 55 : /\bunit\b/.test(c) ? 40 : /\bland\b/.test(c) ? 20 : 30;
   function addMarker(html, ll, cls, popup, area = 0) {
@@ -225,6 +230,7 @@ window.History = (map) => {
     const union = y => (y >= 1385 && y < 1430) || (y >= 1447 && y < 1492) || y >= 1501;
     const polishOnly = f => f.properties.lt === 2 || (f.properties.lt === 3 && /Lenkijos lenas/.test(f.properties.n || ''));
     // okupacijos metais (1944–1990) – Lietuvos TSR siena geltonai, 1946–1953 m. – partizanų apygardos (ribos atsektos iš istorinio žemėlapio)
+    if ((e.k === 'gelezies' || e.k === 'ix') && !data[e.k]) { loadSen().then(() => { if (on && data[e.k]) draw(); }); }
     const yy = ERAS[era].yearly ? year : e.y, lssr = e.k === 'now' && yy < 1990;
     const feats = lssr ? [...(data.lssr || []), ...(yy >= 1946 && yy <= 1953 ? data._partizanai || [] : [])]
       : (e.k === 'now' ? [] : (data[e.k] || [])).filter(f => e.y >= 1795 || union(e.y) || !polishOnly(f));
@@ -295,7 +301,8 @@ window.History = (map) => {
   function fit() {
     if (!on) return;
     const k = EP[idx].k;
-    if (k.startsWith('g')) map.easeTo({ zoom: Math.min(map.getZoom(), 4.4), center: [27, 52] });
+    if (k === 'gelezies' || k === 'ix') map.easeTo({ zoom: Math.min(map.getZoom(), 4.6), center: [k === 'ix' ? 29 : 26, k === 'ix' ? 55 : 53.5] });
+    else if (k.startsWith('g')) map.easeTo({ zoom: Math.min(map.getZoom(), 4.4), center: [27, 52] });
     else if (['1918', '1279', '1300', '1800', '1815', '1831', '1863', '1880', '1900', '1914'].includes(k)) map.easeTo({ zoom: 5.8, center: [24.5, 54.6] });
     else map.easeTo({ zoom: 6.5, center: [23.9, 55.2] });
   }
@@ -313,13 +320,13 @@ window.History = (map) => {
   function renderEra() {
     const e = ERAS[era];
     if (!$('#histEras button')) {
-      $('#histEras').innerHTML = ERAS.map((x, i) => `<button type="button" data-i="${i}">${x.n}<small>${x.from}–${x.to === 2026 ? 'dabar' : x.to}</small></button>`).join('');
+      $('#histEras').innerHTML = ERAS.map((x, i) => `<button type="button" data-i="${i}">${x.n}<small>${x.fl || x.from}–${x.to === 2026 ? 'dabar' : x.to}</small></button>`).join('');
       $$('#histEras button').forEach(b => b.onclick = ev => { ev.stopPropagation(); era = +b.dataset.i; const x = ERAS[era]; year = x.yearly ? (x.to === 2026 ? 2026 : x.from + 1) : EP[x.keys[0]].y; renderEra(); go(true);
         $$('.menu-item.open').forEach(it => { it.classList.remove('open'); it.querySelector('.menu-btn').setAttribute('aria-expanded', 'false'); }); });
     }
     $$('#histEras button').forEach(b => b.classList.toggle('on', +b.dataset.i === era));
     if (e.yearly) { sl.min = e.from; sl.max = e.to; sl.value = year; $('#histTicks').innerHTML = [e.from, Math.round((e.from + e.to) / 2), e.to].map(v => `<span>${v}</span>`).join(''); }
-    else { sl.min = 0; sl.max = e.keys.length - 1; const k = e.keys.indexOf(epFor(year)); sl.value = k < 0 ? 0 : k; const ks = e.keys; $('#histTicks').innerHTML = [ks[0], ks[Math.floor(ks.length / 2)], ks[ks.length - 1]].map(k => `<span>${EP[k].y}</span>`).join(''); }
+    else { sl.min = 0; sl.max = e.keys.length - 1; const k = e.keys.indexOf(epFor(year)); sl.value = k < 0 ? 0 : k; const ks = e.keys; $('#histTicks').innerHTML = [ks[0], ks[Math.floor(ks.length / 2)], ks[ks.length - 1]].map(k => `<span>${EP[k].y < 0 ? -EP[k].y + ' pr. Kr.' : EP[k].y}</span>`).join(''); }
   }
   // laikotarpio pabaigoje / pradžioje – mygtukas pereiti į kitą / ankstesnį laikotarpį
   function eraJump() {
