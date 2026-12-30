@@ -1098,9 +1098,13 @@ function adminCard(lvl, f, lngLat) {
   const edited = overrides[lvl]?.[p.name];
   // bendrasis planas: savivaldybei – jos, seniūnijai – jos savivaldybės
   const bpMuni = lvl === 'savivaldybes' ? f : lvl === 'seniunijos' ? parentOf(f, 'savivaldybes') : null;
+  // priartinus ir paspaudus ne ant sklypo – pasiūlymas nubraižyti savo teritoriją (paketai veikia ir brėžiniams)
+  const drawTip = map.getZoom() >= 14 && lvl !== 'apskritys'
+    ? `<div class="draw-tip"><p>${$('#lyr-parcels')?.checked ? 'Čia sklypo nėra (pvz., kelias, vanduo ar neįregistruota žemė).' : 'Ieškai sklypo? Įjunk „Žemės sklypai“ meniu „Sklypai“.'}
+        Gali <b>nubraižyti savo teritoriją</b> – gausi tuos pačius paketus, 2D planą ir 3D failus kaip sklypui.</p><button data-act="drawHere" class="primary">Braižyti teritoriją</button></div>` : '';
   showCard(`
     <p class="eyebrow">${esc(p.gap ? "Savivaldybės dalis be seniūnijų" : LEVELS[lvl].label)}${parent ? ' · ' + esc(parent) : ''}</p>
-    <div class="card-head"><h3>${esc(p.name)}</h3><img class="coa" alt="${esc(p.name)} herbas" hidden></div>
+    <div class="card-head"><h3>${esc(p.name)}</h3><img class="coa" alt="${esc(p.name)} herbas" hidden></div>${drawTip}
     ${leaderRows(lvl, p)}
     ${row('Plotas', fmt(p.plotas_km2, 2) + ' km²')}${pop}${lvl === 'seniunijos' ? '' : demoMoreHtml(p._k)}${statRow}
     ${lvl === 'savivaldybes' ? '<div id="govBox"></div>' : ''}
@@ -1482,7 +1486,7 @@ function initDraw() {
     clearHighlight: () => { setSel(null); if (cardFeature?.lvl === 'drawing') hideCard(); },
     exportTerrain: (kind, f, prog) => exportCurrent(kind, f, prog),
     openPackage: (k, f) => pkgs?.open(k, f, { name: f.properties?.name || 'Nubraižytas plotas', fileName: f.properties?.name }),
-    pkgButtons: () => pkgs ? pkgs.buttons('drawing', 'data-dr-pkg') : ''
+    pkgButtons: f => pkgs ? pkgs.buttons('drawing', 'data-dr-pkg', { area: f ? turf.area(f) : 0 }) : ''
   });
   const DRAW_MODES = ['point', 'linestring', 'polygon', 'rectangle', 'circle', 'freehand'];
   draw.on('change', ids => { liveMeasure(ids); drawings.liveGeom(ids); });
@@ -1653,6 +1657,7 @@ function bindUI() {
       return;
     }
     const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
+    if (a === 'drawHere') { hideCard?.(); openDraw(true, true); setTool('polygon'); return; }
     if (a === 'merge' && cardFeature) { mergeApi.fromCard(cardFeature); return; }
     if (a === 'edit') startEdit();
     if (a === 'bp') {

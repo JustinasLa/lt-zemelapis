@@ -189,7 +189,7 @@
           ${it.geometry.type !== 'Point' && g !== 'MultiPolygon' ? '<button data-dr="undo" title="Grąžinti formą, kokia buvo pasirinkus">Atšaukti formos pakeitimus</button>' : ''}<button data-dr="zoom">Rodyti</button><button data-dr="kmz">Atsisiųsti KMZ</button>
 
           <button class="danger" data-dr="del">Ištrinti</button>
-        </div>${isPolyT(g) && !isNew ? '<p class="hint dr-pkghint">Paketai, 2D planas ir 3D failai – užbaigus paspausk figūrą žemėlapyje.</p>' : ''}<p class="prog" id="drProg"></p>`;
+        </div>${isPolyT(g) && A.pkgButtons ? `<div data-id="${esc(it.id)}" class="dr-pkgs">${A.pkgButtons(feat(it))}</div><p class="hint dr-pkghint">2D planas ir 3D failai – paspaudus figūrą žemėlapyje.</p>` : ''}<p class="prog" id="drProg"></p>`;
       box.hidden = false;
       if (isNew) { const n = box.querySelector('.dr-name'); n.focus(); n.select(); }
     }
@@ -533,7 +533,7 @@
           <button data-drc="plan" data-id="${esc(it.id)}" title="AutoCAD – 2D situacijos planas su sluoksniais, rėmeliu ir koordinatėmis">2D planas</button>
           <button data-drc="ifc" data-id="${esc(it.id)}" title="Revit, ArchiCAD">IFC</button><button data-drc="dxf" data-id="${esc(it.id)}" title="AutoCAD, Civil 3D">3D DXF</button>
           <button data-drc="obj" data-id="${esc(it.id)}" title="Blender">OBJ</button><button data-drc="r16" data-id="${esc(it.id)}">Aukščiai .r16</button></div></div>
-          ${A.pkgButtons ? `<div data-id="${esc(it.id)}" class="dr-pkgs">${A.pkgButtons()}</div>` : ''}<p class="prog" id="drcProg"></p>` : ''}`);
+          ${A.pkgButtons ? `<div data-id="${esc(it.id)}" class="dr-pkgs">${A.pkgButtons(feat(it))}</div>` : ''}<p class="prog" id="drcProg"></p>` : ''}`);
     }
     const HIT = ['dr-hit', 'dr-line-solid', 'dr-line-dash', 'dr-line-dot', 'dr-pt'];
     const hitAt = pt => {
