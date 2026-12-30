@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-30', 'Paketai patogesni: paketus galima atsisiųsti iškart nubraižius plotą; dideliems plotams (virš 100 ha) siūloma teritorijos apžvalga vietoj projektuotojo paketo; „Ką ir kur galima statyti“ – planų kodai iššifruoti ir paaiškinti paprastai; schemose – neryškus ortofoto fonas; paspaudus priartintą žemėlapį be sklypo – pasiūlymas nubraižyti savo teritoriją.'],
     ['2026-12-30', 'Savivaldybės kortelėje po meru – „Daugiau apie vadovybę“: vicemerai, administracijos direktorius ir pavaduotojai su partija, kurios sąraše jie kandidatavo 2023 m., ir valdančiosios daugumos įvertis.'],
     ['2026-12-30', 'Meniu valdymas suvienodintas: visi sluoksniai, taip pat įstaigų ir paveldo kategorijos, įjungiami varnelėmis. Legendoje atsirado mygtukas „Išjungti viską“ – vienu paspaudimu išjungia visus įjungtus sluoksnius.'],
     ['2026-12-30', 'Projektuotojo pakete – keturi nauji skyriai: melioracija (melioruota žemė, drenažo rinktuvai ir sausintuvai, grioviai su schema), miškai (miško žemė pagal miškų kadastrą, vyraujantys medžiai, amžius, miškų grupė, kertinės buveinės), orientacinė žemės vertė pagal Registrų centro verčių zoną ir išsamesni esami pastatai – kiekvieno paskirtis registre, užstatytas plotas ir dabartinis užstatymo tankis.'],
