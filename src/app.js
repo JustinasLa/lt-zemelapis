@@ -1513,6 +1513,8 @@ function setTool(t) {
   map.getCanvas().classList.toggle('merging', t === 'merge');
   if (t === 'merge') mergeApi?.enter(); else mergeApi?.leave();
   $$('#toolbar button').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  // telefone braižant – langas susitraukia iki įrankių juostelės, kad liktų vietos žemėlapiui
+  $('#drawPanel')?.classList.toggle('dr-drawing', !['static', 'select'].includes(t));
   $('#drawHint').textContent = HINTS[t] || '';
   $('#hoverTip').hidden = true;
 }
