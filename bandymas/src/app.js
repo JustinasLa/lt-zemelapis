@@ -935,7 +935,17 @@ function leaderRows(lvl, p) {
   const when = m.prev || m.acting ? '' : ' · iškėlė 2023 m.';
   const party = m.party ? `<small>${esc(m.party)}${when}</small>` : '<small>partija nenurodyta</small>';
   const tip = [m.note, m.acting || m.prev ? '' : 'Išrinktas 2023 m. savivaldos rinkimuose.', `Patikrinta ${valdzia.checked}.`].filter(Boolean).join(' ');
-  return `<div class="leader" title="${esc(tip)}"><span>${role}</span><b>${esc(m.name)}</b>${party}${m.note ? `<p class="hint">${esc(m.note)}</p>` : ''}</div>`;
+  // vicemerai, administracijos direktorius ir dauguma – suskleisti po meru (kaip „Daugiau demografijos“), įkeliami atidarius
+  let open = false; try { open = localStorage.getItem('ltz-lead-open') === '1'; } catch { }
+  const more = window.Government ? `<details class="lead-more" data-sav="${esc(p.name)}"${open ? ' open' : ''}><summary>Daugiau apie vadovybę</summary><div class="lead-body"><p class="hint">Įkeliama…</p></div></details>` : '';
+  return `<div class="leader" title="${esc(tip)}"><span>${role}</span><b>${esc(m.name)}</b>${party}${m.note ? `<p class="hint">${esc(m.note)}</p>` : ''}${more}</div>`;
+}
+function leadMoreBind() {
+  const d = document.querySelector('#card details.lead-more'); if (!d) return;
+  const fill = () => { const b = d.querySelector('.lead-body'); if (b.dataset.done) return;
+    Government.load().then(() => { if (!b.isConnected) return; b.dataset.done = '1'; b.innerHTML = Government.leadHtml(d.dataset.sav) || '<p class="hint">Duomenų apie šios savivaldybės vadovybę nėra.</p>'; }); };
+  d.addEventListener('toggle', () => { try { localStorage.setItem('ltz-lead-open', d.open ? '1' : '0'); } catch { } if (d.open) fill(); });
+  if (d.open) fill();
 }
 
 // Valstybės kortelė: Seimas ir viešieji finansai (src/government.js)
@@ -1113,12 +1123,12 @@ function adminCard(lvl, f, lngLat) {
     </div>
     ${pkgs ? pkgs.buttons('admin', 'data-act-pkg') : ''}
     <p class="prog" id="prog"></p>`);
-  demoMoreBind();
+  demoMoreBind(); leadMoreBind();
   if (lvl === 'savivaldybes' && window.Government) Government.load().then(() => {
     const box = $("#govBox"); if (!box || cardFeature?.f?.properties?.name !== p.name) return; // detailedGeom pakeičia f kopija – lyginti pavadinimą
     const hy = window.hist?.active() && window.hist.year?.();
     if (hy && hy < 2026) { Government.loadHist().then(() => { if ($('#govBox') === box) box.innerHTML = Government.histSavHtml(p.name, hy); }); return; }
-    box.innerHTML = Government.leadHtml(p.name) + Government.councilHtml(p.name) + Government.budgetHtml(p.name, p.gyventojai);
+    box.innerHTML = Government.councilHtml(p.name) + Government.budgetHtml(p.name, p.gyventojai);
   });
   if (bpMuni && plans) {
     const pt = turf.pointOnFeature(bpMuni).geometry.coordinates;

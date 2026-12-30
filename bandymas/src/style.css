@@ -1071,3 +1071,13 @@ details.src-more[open]>summary{margin-bottom:4px}
 .gov.lead .pdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 4px 0 2px;vertical-align:0}
 .gov.lead .pchip{display:inline-block;margin-right:6px;white-space:nowrap}
 .gov.lead .lead-n{display:block;white-space:normal!important;margin-top:2px}
+.leader .lead-more{margin:6px 0 0}
+.leader .lead-more .gov.lead{margin:4px 0 0;padding:0;border:0;background:none}
+.leader .lead-more .gov.lead > .el-h{display:none}
+.leader .lead-more span{text-transform:none;letter-spacing:0;font-size:12.5px}
+.leader .lead-more b{font-size:13px}
+.leader .lead-more .gov.lead .lead-r{grid-template-columns:minmax(96px,36%) 1fr}
+.lead-more>summary{cursor:pointer;font-size:12.5px;color:var(--accent,#f2b705);list-style:none;padding:3px 0;text-transform:none;letter-spacing:0}
+.lead-more>summary::-webkit-details-marker{display:none}
+.lead-more>summary::after{content:' ▾';font-size:11px}
+.lead-more[open]>summary::after{content:' ▴'}
