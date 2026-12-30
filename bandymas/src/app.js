@@ -425,7 +425,7 @@ function applyStats() {
   for (const l of ORDER) { map.setPaintProperty(l + '-fill', 'fill-color', 'rgba(0,0,0,0)'); setVis(l + '-nodata', false); }
   const leg = $('#statLegend'), top = $('#statTop');
   statCtx = null; statScale = null;
-  if (!ind) { leg.hidden = top.hidden = true; ColorScale.close(); return; }
+  if (!ind) { leg.hidden = top.hidden = true; ColorScale.close(); update3d(); return; }
   $('#lyr-' + lvl).checked = true; syncAdminVisibility();
   setVis(lvl + '-nodata', true); // be duomenų – pilkas brūkšniavimas
   const vals = data[lvl].features.map(f => f.properties[ind.prop]).filter(v => v != null).sort((a, b) => a - b);
@@ -472,6 +472,29 @@ function paintStats() {
   $('#statClasses').innerHTML = (s.mode === 'class' ? [...sc.classes].filter(q => q.n).reverse().map(q => `<li><i style="background:${q.color}"></i><span>${esc(rng(q))}</span><small>${q.n}</small></li>`).join('') : '')
     + (missing ? `<li><i class="nodata"></i><span>Nėra duomenų</span><small>${missing}</small></li>` : '');
   $('#statClasses').hidden = !$('#statClasses').innerHTML;
+  update3d();
+}
+
+// 3D stulpeliai: teritorijos iškyla pagal |reikšmę| (aukštis normuotas pagal didžiausią), spalva – ta pati skalė
+let stat3d = false; try { stat3d = localStorage.getItem('ltz-stat3d') === '1'; } catch { }
+const STAT3D_H = { seniunijos: 20000, savivaldybes: 45000, apskritys: 80000 };
+function update3d() {
+  const id = 'stat-3d', c = statCtx, btn = $('#stat3dBtn');
+  btn?.setAttribute('aria-pressed', String(!!stat3d)); btn?.classList.toggle('on', !!stat3d);
+  if (map.getLayer(id) && (!stat3d || !c || map.getLayer(id).source !== c.lvl)) map.removeLayer(id);
+  if (!stat3d || !c) return;
+  const max = Math.max(...c.vals.map(v => Math.abs(v))) || 1;
+  if (!map.getLayer(id)) { map.addLayer({ id, type: 'fill-extrusion', source: c.lvl, filter: ['has', '_sc'], paint: {} }, map.getLayer(c.lvl + '-line') ? c.lvl + '-line' : undefined); if (map.getPitch() < 30) map.easeTo({ pitch: 55, duration: 800 }); }
+  map.setPaintProperty(id, 'fill-extrusion-color', ['coalesce', ['get', '_col'], '#888']);
+  map.setPaintProperty(id, 'fill-extrusion-height', ['*', ['/', ['abs', ['to-number', ['get', '_sc']]], max], STAT3D_H[c.lvl] || 40000]);
+  map.setPaintProperty(id, 'fill-extrusion-opacity', 0.92);
+  map.setPaintProperty(id, 'fill-extrusion-vertical-gradient', true);
+  map.setPaintProperty(c.lvl + '-fill', 'fill-opacity', 0);
+}
+function toggle3d(on = !stat3d) {
+  stat3d = on; try { localStorage.setItem('ltz-stat3d', on ? '1' : '0'); } catch { }
+  if (on) { map.easeTo({ pitch: Math.max(map.getPitch(), 55), duration: 800 }); update3d(); }
+  else { update3d(); if (statCtx) paintStats(); map.easeTo({ pitch: 0, bearing: 0, duration: 600 }); }
 }
 
 function statTarget() {
@@ -1625,6 +1648,7 @@ function bindUI() {
     syncReliefLegend();
   });
   $('#reliefColor').onchange = e => { setVis('relief', e.target.checked); syncReliefLegend(); };
+  $('#stat3dBtn').onclick = () => toggle3d();
   $('#statScaleBtn').onclick = () => { if (ColorScale.isOpen()) ColorScale.close(); else if (statCtx) ColorScale.open(statTarget()); };
   initReliefScale();
   $('#hillshade').onchange = e => setVis('hillshade', e.target.checked);

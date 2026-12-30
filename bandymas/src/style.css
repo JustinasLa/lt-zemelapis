@@ -1095,3 +1095,8 @@ details.src-more[open]>summary{margin-bottom:4px}
   #drawPanel.dr-drawing header{padding-top:4px;padding-bottom:4px}
   #drawPanel.dr-drawing #drawHint{margin:6px 0 0}
 }
+.cmp-box{margin:8px 0;display:grid;gap:6px}.cmp-box[hidden]{display:none}
+.cmp-box .seg button:disabled{opacity:.45;cursor:default}
+#stat3dBtn.on{background:var(--acc,#2563eb);color:#fff;border-color:transparent}
+.leg-head .cs-btn+.cs-btn{margin-left:4px}
+#stat3dBtn::before{border-radius:2px;background:none;border:1.5px solid currentColor;width:8px;height:8px;margin-top:-5px;box-shadow:2px -2px 0 -0.5px currentColor}
