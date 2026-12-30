@@ -1,0 +1,62 @@
+# Savivaldybių vadovybė iš lrvalstybe.lt (Savivaldybės → Vadovybė → Vicemerai; Administracija → Vadovybė), surinkta 2026-12-30.
+# Formatas: savivaldybė|V:vicemerai;...|D:direktorius|P:pavaduotojai;...  (pastabos po #)
+Akmenės rajono|V:Inga Vismantienė|D:Aromeda Laucienė|P:Ilona Lapkuvienė
+Alytaus miesto|V:Kristina Daugelevičienė;Lina Gaidžiūnaitė|D:Gintaras Rakaitis|P:
+Alytaus rajono|V:Aurimas Truncė|D:Vytas Arbačiauskas|P:
+Anykščių rajono|V:Audronė Savickienė;Dainius Žiogelis|D:Vilma Vilkickaitė|P:
+Birštono|V:Vytas Kederys;Edvardas Citvaras|D:Jovita Tirvienė|P:
+Biržų rajono|V:Astra Korsakienė;Steponas Staškevičius|D:Jurga Bagamolovienė|P:
+Druskininkų|V:|D:Vilma Jurgelevičienė|P:Diana Brown
+Elektrėnų|V:Inga Kartenienė;Marius Urvakis|D:Jekaterina Goličenko|P:
+Ignalinos rajono|V:Imantas Umbražiūnas;Vaidotas Židanavičius|D:Vidas Kreivėnas|P:Neringa Jefimovienė
+Jonavos rajono|V:|D:Povilas Beišys|P:
+Joniškio rajono|V:Indrė Stalnionienė;Gita Vilčiauskienė|D:Aivaras Rudnickas|P:
+Jurbarko rajono|V:Giedrė Lukošienė|D:Rūta Vančienė|P:
+Kaišiadorių rajono|V:Ignas Simonaitis;Tomas Vaicekauskas|D:|P:Jurgita Putnikienė  # laikinai einanti pavaduotojo pareigas; direktorius nenurodytas
+Kalvarijos|V:Antanas Burinskas;Vaida Skuolienė|D:Gintaras Zavistauskas|P:
+Kauno miesto|V:Andrius Palionis;Mantas Jurgutis|D:Tadas Metelionis|P:Gedeminas Barčauskas
+Kauno rajono|V:Antanas Nesteckis;Laurynas Dilys|D:Mantas Rikteris|P:Giedrius Orliukas;Rūta Černiauskienė;Eglė Brinkman
+Kazlų Rūdos|V:Justinas Kazla;Laura Starkevičiūtė-Marčiulionienė|D:Virginija Mitrikevičienė|P:Rima Brigaitienė
+Kelmės rajono|V:Tadas Kasparas|D:Danutė Laivienė|P:
+Kėdainių rajono|V:Virginija Baltraitienė;Danutė Mykolaitienė|D:Gintautas Muznikas|P:Algimantas Žvikas
+Klaipėdos miesto|V:Algirdas Kamarauskas;Giedrius Didjurgis|D:Andrius Žukas|P:
+Klaipėdos rajono|V:Vytautas Butkus;Ligita Liutikienė;Violeta Riaukienė|D:Jevgenijus Bardauskas|P:Edgaras Kuturys
+Kretingos rajono|V:Vaida Jakumienė|D:Vilma Preibienė|P:Vaida Bačiulienė
+Kupiškio rajono|V:Valdas Šateika|D:Arūnas Valintėlis|P:
+Lazdijų rajono|V:Dalius Mockevičius|D:Šarūnė Dumbliauskienė|P:Tomas Savukas
+Marijampolės|V:|D:Nerijus Mašalaitis|P:
+Mažeikių rajono|V:Kristina Juškevičienė;Eimantas Salatka;Živilė Keršytė|D:Arvydas Pocius|P:
+Molėtų rajono|V:Vaida Saugūnienė|D:Sigitas Žvinys|P:
+Neringos|V:Narūnas Lendraitis;Sigitas Šveikauskas|D:Egidijus Šakalys|P:
+Pagėgių|V:Greta Bušniauskaitė|D:Ligita Kazlauskienė|P:
+Pakruojo rajono|V:Virginijus Kacilevičius;Simona Lipskytė|D:Aušra Dvelienė|P:
+Palangos miesto|V:Akvilė Kilijonienė;Rimantas Antanas Mikalkėnas|D:Ramunė Olšauskaitė Urbonienė|P:
+Panevėžio miesto|V:Žibutė Gaivenienė;Deividas Labanavičius;Rytis Mykolas Račkauskas|D:Giedrius Šileika|P:Gintautė Atkočienė;Daiva Svirelienė
+Panevėžio rajono|V:Rimantas Pranys|D:Edmundas Toliušis|P:
+Pasvalio rajono|V:Viktoras Doda;Stasys Balčiauskas|D:Povilas Balčiūnas|P:Paulius Petkevičius
+Plungės rajono|V:Irma Kvizikevičienė|D:Dalius Pečiulis|P:Jovita Šumskienė
+Prienų rajono|V:Laimutė Jančiukienė;Deividas Dargužis|D:Jūratė Mickevičienė|P:
+Radviliškio rajono|V:Alfredas Juozapavičius;Jurgita Sidarienė|D:Raimonda Balinskienė|P:
+Raseinių rajono|V:Jonas Vazgys|D:Kęstutis Užemeckas|P:Diana Kaupaitienė
+Rietavo|V:Kristina Krasauskienė|D:Vytautas Dičiūnas|P:
+Rokiškio rajono|V:Audronė Kaupienė;Antanas Taparauskas|D:Valerijus Rancevas|P:
+Skuodo rajono|V:Inga Jablonskė|D:Levutė Staniuvienė|P:Ona Malūkienė
+Šakių rajono|V:Gintautė Didžbalienė;Egidijus Peleckis|D:Vytautas Ižganaitis|P:
+Šalčininkų rajono|V:Josif Rybak;Valdemar Sliževski|D:Gžegož Jurgo|P:
+Šiaulių miesto|V:Justinas Švėgžda|D:Antanas Bartulis|P:
+Šiaulių rajono|V:Mindaugas Sadauskas|D:Gipoldas Karklelis|P:
+Šilalės rajono|V:Jolanta Skrodenienė|D:Andrius Jančauskas|P:
+Šilutės rajono|V:Tomas Budrikis;Edvardas Jurjonas|D:Andrius Jurkus|P:Edita Šukytė
+Širvintų rajono|V:Laima Versekėnaitė|D:Ingrida Baltušytė|P:Dovilė Audėjūtė
+Švenčionių rajono|V:Violeta Čepukova;Erikas Demidovas|D:Jovita Rudėnienė|P:
+Tauragės rajono|V:Andžela Jakienė;Romualdas Vaitkus|D:Gintarė Rakauskienė|P:
+Telšių rajono|V:Almantas Lukavičius|D:Lina Leinartienė|P:
+Trakų rajono|V:Jonas Kietavičius;Jolanta Abucevičienė|D:Dovilė Daudaitė|P:Romuald Zviagin
+Ukmergės rajono|V:Eugenijus Kuodelis|D:Inga Pračkailė|P:
+Utenos rajono|V:Daiva Pečionė;Rimantas Dijokas|D:Paulius Čyvas|P:Edita Geleževičienė
+Varėnos rajono|V:Alvydas Verbickas|D:Vilma Miškinienė|P:Stasė Bingelienė
+Vilkaviškio rajono|V:Daiva Riklienė;Joris Juškauskas|D:Vitas Gavėnas|P:
+Vilniaus miesto|V:Simona Bieliūnė;Andrius Grigonis;Donalda Meiželytė;Vytautas Mitalas|D:Adomas Bužinskas|P:
+Vilniaus rajono|V:Danuta Narbut;Edita Tamošiūnaitė;Algis Vaitkevičius|D:Vytautas Vansavičius|P:
+Visagino|V:Aleksandra Grigienė;Vitalius Besakirskas|D:Virginijus Andrius Bukauskas|P:Ričardas Petrauskas
+Zarasų rajono|V:Romas Dobrovolskis;Aurelija Trimonytė|D:Aurelijus Banys|P:

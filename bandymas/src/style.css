@@ -616,11 +616,19 @@ details.serv{border-top:1px solid var(--line);padding:6px 0}
 details.serv summary{cursor:pointer;font-weight:600}
 details.serv ol{margin:6px 0 2px 18px;padding:0;font-size:13px;line-height:1.45}
 details.serv li{margin:3px 0}
-.tem-chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}
-.tem-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;line-height:1.2}
-.tem-chip i{width:9px;height:9px;border-radius:50%;flex:none;opacity:.55}
-.tem-chip.on{background:rgba(255,255,255,.1);border-color:currentColor}
-.tem-chip.on i{opacity:1;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.tem-chips{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;padding:2px 0 4px}
+.tem-chips .row.tem-chip{display:flex;flex-wrap:nowrap!important;align-items:center;gap:7px;cursor:pointer;padding-left:14px}
+.tem-chip span{line-height:1.25}
+:is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row.tem-chip:has(> input:first-child){display:grid;grid-template-columns:auto 9px 1fr;column-gap:7px;align-items:center}
+:is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row.tem-chip > input:first-child{grid-row:1!important;grid-column:1;margin-top:0}
+:is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row.tem-chip > i{grid-column:2!important;grid-row:1!important}
+:is(#geoPanel, #netPanel, #cultPanel, #histDrop, #lifePanel) .geo-grp label.row.tem-chip > span{grid-column:3!important;grid-row:1!important}
+.tem-chip i{width:9px;height:9px;border-radius:50%;flex:none;opacity:.6}
+.tem-chip.on i{opacity:1}
+@media (max-width:520px){.tem-chips{grid-template-columns:1fr}}
+#legendDock .ld-alloff{margin-left:auto;font:inherit;font-size:11.5px;color:inherit;background:transparent;border:1px solid var(--line);border-radius:999px;padding:2px 9px;cursor:pointer;white-space:nowrap}
+#legendDock .ld-alloff:hover{border-color:currentColor;background:rgba(255,255,255,.08)}
+#legendDock .ld-alloff:not([hidden]) + .iconbtn{margin-left:4px}
 .geo-overlay img{transform-origin:0 0}
 
 .hist-label.vas{font:italic 600 11.5px var(--font);color:#8a4f06;text-shadow:0 0 3px #fff,0 0 3px #fff}
@@ -1053,3 +1061,13 @@ details.src-more[open]>summary{margin-bottom:4px}
 .maplibregl-ctrl-group.base-ctl .base-btn{width:auto!important;height:34px!important;padding:0 11px 0 9px;gap:7px;font:600 13px var(--font);color:var(--ink);white-space:nowrap}
 .base-pop{right:auto!important;left:0;top:calc(100% + 6px)}
 .ort-lab-l{left:auto}.ort-lab-r{right:auto}
+
+/* savivaldybės vadovybė */
+.gov.lead .lead-r{display:grid;grid-template-columns:minmax(110px,38%) 1fr;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.35}
+.gov.lead .lead-r:last-of-type{border-bottom:0}
+.gov.lead .lead-r > span{color:var(--muted)}
+.gov.lead .lead-r small{color:var(--muted);font-size:11.5px;display:block;margin:0 0 3px}
+.gov.lead .lead-r small.lead-q{display:inline;margin:0}
+.gov.lead .pdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 4px 0 2px;vertical-align:0}
+.gov.lead .pchip{display:inline-block;margin-right:6px;white-space:nowrap}
+.gov.lead .lead-n{display:block;white-space:normal!important;margin-top:2px}

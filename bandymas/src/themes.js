@@ -97,7 +97,8 @@
     const gz = async url => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text()); };
     const load = file => data[file] ||= gz(`data/tem/${file}.json.gz?v=${window.APP_V || ''}`).catch(e => { delete data[file]; throw e; });
     // meniu
-    const chipBtns = l => `<div class="tem-chips">${l.chips.map(([k, t]) => `<button type="button" class="tem-chip" data-chip="${l.id}" data-k="${k}"><i style="background:${l.classes[k][1]}"></i>${esc(t)}</button>`).join('')}</div>`;
+    // kategorijos – tokios pat varnelės kaip kiti sluoksniai (su spalvos tašku); .tem-chip.on – įjungta kategorija
+    const chipBtns = l => `<div class="tem-chips">${l.chips.map(([k, t]) => `<label class="row tem-chip" data-chip="${l.id}" data-k="${k}"><input type="checkbox" data-chip-k="${k}"><i style="background:${l.classes[k][1]}"></i><span>${esc(t)}</span></label>`).join('')}</div>`;
     for (const g of DEFS) {
       const host = g.menu && document.querySelector(g.menu); if (!host) continue;
       let box = host.querySelector(':scope > .tem-box');
@@ -109,12 +110,11 @@
       const id = e.target.dataset?.tem; if (!id) return;
       const l = ALL.find(x => x.id === id); set(l, e.target.checked, e.target);
     });
-    document.addEventListener('click', e => {
-      const b = e.target.closest?.('.tem-chip'); if (!b) return;
-      e.stopPropagation();
+    document.addEventListener('change', e => {
+      const b = e.target.dataset?.chipK != null && e.target.closest('.tem-chip'); if (!b) return;
       const l = ALL.find(x => x.id === b.dataset.chip); l.active ||= new Set();
-      const k = b.dataset.k; l.active.has(k) ? l.active.delete(k) : l.active.add(k);
-      b.classList.toggle('on', l.active.has(k));
+      const k = b.dataset.k; e.target.checked ? l.active.add(k) : l.active.delete(k);
+      b.classList.toggle('on', e.target.checked);
       set(l, l.active.size > 0, b);
     });
     const lid = l => 'tem-' + l.id;
@@ -143,7 +143,7 @@
         on.delete(l);
         for (const id of layerIds(l)) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
       }
-      if (grp) { const n = grp.querySelectorAll('input:checked, .tem-chip.on').length; grp.querySelector('.geo-n').textContent = n ? `(${n})` : ''; }
+      if (grp) { const n = grp.querySelectorAll('input:checked').length; grp.querySelector('.geo-n').textContent = n ? `(${n})` : ''; }
       legend(l, show);
     }
     const layerIds = l => l.type === 'fill' ? [lid(l) + '-f', lid(l) + '-l'] : l.heat ? [lid(l) + '-h', lid(l) + '-c'] : [lid(l) + '-c'];

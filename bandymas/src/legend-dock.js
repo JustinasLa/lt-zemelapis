@@ -10,7 +10,7 @@
   // „×“ – išjungia sluoksnį tiesiai legendoje: atžymimi meniu valdikliai (tie patys, kuriais sluoksnis įjungtas)
   const OFF = { plan: '[data-plan]', bld: '#bld3d', stat: '#statClear', relief: '#reliefColor', el: '#elOn', net: '[data-net]', osm: '[data-osm]',
     osmr: '#lyr-osmr', kd: '#lyr-danga', gat: '#lyr-gatves', lidar: '#lyr-lidar-rel, #lyr-lidar-bld, #lyr-lidar-med', szns: '#lyr-szns' };
-  const offSel = k => k.startsWith('geo:') ? `[data-geo="${k.slice(4)}"]` : k.startsWith('tem:') ? `[data-tem="${k.slice(4)}"], .tem-chip.on[data-chip="${k.slice(4)}"]` : OFF[k];
+  const offSel = k => k.startsWith('geo:') ? `[data-geo="${k.slice(4)}"]` : k.startsWith('tem:') ? `[data-tem="${k.slice(4)}"], .tem-chip.on[data-chip="${k.slice(4)}"] input` : OFF[k];
   function turnOff(k) {
     const s = sections.get(k);
     if (typeof s?.off === 'function') return s.off();
@@ -21,6 +21,16 @@
     }
     if (sections.has(k) && !s?.el) { sections.delete(k); render(); }  // jei modulis pats nepašalino
   }
+  // „Išjungti viską“: visi įjungti sluoksniai (legendos skiltys ir meniu varnelės, išskyrus numatytąsias, pvz. savivaldybių ribas)
+  function offAll() {
+    for (const k of [...sections.keys()]) if (!isBase(k)) turnOff(k);
+    for (const el of document.querySelectorAll('.menu-item .drop input[type=checkbox]:checked'))
+      if (!el.defaultChecked) { el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); }
+    document.querySelector('#statClear:not([hidden])')?.click();
+    document.dispatchEvent(new CustomEvent('layers-off'));
+  }
+  const offCount = () => [...sections.keys()].filter(k => !isBase(k)).length
+    + [...document.querySelectorAll('.menu-item .drop input[type=checkbox]:checked')].filter(el => !el.defaultChecked && !el.closest('.tem-chip')).length;
   // reljefo spalvos su „Topografiniu“ pagrindu – tai pats pagrindas, jo legendoje „×“ nerodomas
   const isBase = k => k === 'relief' && document.querySelector('#baseSeg button.on')?.dataset.base === 'topo' && !document.querySelector('#reliefColor')?.checked;
   const xBtn = (k, s) => !isBase(k) && (s.off || offSel(k)) ? `<button class="ld-x" data-ld-off="${k}" title="Išjungti sluoksnį" aria-label="Išjungti sluoksnį">×</button>` : '';
@@ -70,6 +80,7 @@
     const c = collapsed();
     box.classList.toggle('collapsed', c);
     box.innerHTML = `<header><b>Legenda</b><span class="ld-n">${sections.size > 1 ? sections.size : ''}</span>
+        <button class="ld-alloff" data-ld="alloff" title="Išjungti visus įjungtus sluoksnius"${offCount() ? '' : ' hidden'}>Išjungti viską</button>
         <button class="iconbtn" data-ld="toggle" aria-label="${c ? 'Išskleisti legendą' : 'Suskleisti legendą'}" title="${c ? 'Išskleisti' : 'Suskleisti'}">${c ? '▾' : '▴'}</button></header>
       ${c ? '' : [...sections.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([k, s]) => `<details class="ld-sec" data-k="${k}" ${s.closed ? '' : 'open'}><summary>${typeof s.title === 'function' ? s.title() : s.title}${ordBtns(k, s)}</summary>${opRow(k, s)}${s.el ? `<div class="ld-el" data-el="${k}"></div>` : s.html || ''}
         ${s.about ? `<details class="ld-about"><summary>Kas tai?</summary><p>${s.about}</p></details>` : ''}</details>`).join('')}`;
@@ -94,8 +105,11 @@
       if (up) prio.unshift(k); else prio.push('~' + k); // „~“ – žemiau automatinės tvarkos
       savePrio(); render(); return;
     }
+    if (e.target.closest('[data-ld="alloff"]')) { e.preventDefault(); offAll(); return; }
     if (e.target.closest('[data-ld="toggle"]')) { localStorage.setItem('ltz-legend-collapsed', collapsed() ? '0' : '1'); render(); }
   });
+  // meniu varnelės be legendos skilties irgi skaičiuojamos – mygtukas atnaujinamas be viso perpiešimo
+  let offT; document.addEventListener('change', () => { clearTimeout(offT); offT = setTimeout(() => { const b = box?.querySelector('.ld-alloff'); if (b) b.hidden = !offCount(); }, 60); });
   document.addEventListener('toggle', e => {
     const d = e.target; if (!d.classList?.contains('ld-sec')) return;
     const s = sections.get(d.dataset.k); if (s) s.closed = !d.open;
@@ -104,6 +118,7 @@
     set(key, s) { const old = sections.get(key); sections.set(key, { ...s, closed: old?.closed }); render(); document.dispatchEvent(new CustomEvent('legend-order')); },
     remove(key) { if (sections.delete(key)) render(); },
     refresh() { render(); },
+    offAll,
     // esamas legendos elementas (pvz. planų, pastatų, statistikos) perkeliamas į šį langelį; rodomas, kol elementas nepaslėptas
     adopt(el, { key, title, match, opacity }) {
       if (!el) return;

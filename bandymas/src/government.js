@@ -2,9 +2,10 @@
 // valstybei – Seimas (VRK, 2024 m. rinkimai) ir valdžios sektoriaus finansai (VDA).
 // Duomenys: data/tarybos.json (scripts/tarybos-vrk.py), data/finansai.json (scripts/finansai.py).
 window.Government = (() => {
-  let tarybos = null, fin = null;
+  let tarybos = null, fin = null, vad = null;
   const load = () => Promise.all([
     tarybos || fetch('data/tarybos.json').then(r => r.json()).then(j => (tarybos = j)).catch(() => null),
+    vad || fetch('data/vadovybe.json').then(r => r.json()).then(j => (vad = j)).catch(() => null),
     fin || fetch('data/finansai.json').then(r => r.json()).then(j => (fin = j)).catch(() => null)]);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const seatsWord = n => (n % 10 === 1 && n % 100 !== 11) ? 'vieta' : (n % 10 === 0 || (n % 100 >= 11 && n % 100 <= 19)) ? 'vietų' : 'vietos';
@@ -38,6 +39,28 @@ window.Government = (() => {
     return `<section class="gov"><p class="el-h">Savivaldybės taryba <small>· ${c.seats} ${seatsWord(c.seats)}</small></p>
       ${seatsBar(c.lists, col)}${partyList(c.lists, col, l => l.members || [])}
       <p class="hint">${when} Vėlesni mandatų perėmimai ir koalicijų pokyčiai neatspindėti. Paspausk sąrašą – matysi narius.</p></section>`;
+  }
+
+  // Savivaldybės vadovybė: vicemerai, administracijos direktorius ir pavaduotojai (data/vadovybe.json, scripts/vadovybe.py).
+  // Partija – ta, kurios sąraše asmuo išrinktas į tarybą 2023 m. (ne dabartinė narystė); valdančioji dauguma – įvertis.
+  function leadHtml(name) {
+    const v = vad?.sav?.[name]; if (!v) return '';
+    const c = tarybos?.councils?.[name], col = c ? colors(c.lists.map(l => l.name)) : {};
+    // partija: išrinktas ar tik kandidatavo 2023 m. sąraše; kitaip – „partija nenurodyta“
+    const who = x => `<b>${esc(x.name)}</b> <small>${x.list ? `<i class="pdot" style="background:${col[x.list] || '#888'}"></i>${esc(shortName(x.list))} · ${x.elected ? (/[aė]$/.test(x.name.split(' ')[0]) ? 'išrinkta' : 'išrinktas') : 'kandidatavo'} 2023 m.` : 'partija nenurodyta'}</small>`;
+    const rows = [];
+    if (v.vice?.length) rows.push(`<div class="lead-r"><span>${v.vice.length > 1 ? 'Vicemerai' : 'Vicemeras'}</span><div>${v.vice.map(x => '<div>' + who(x) + '</div>').join('')}</div></div>`);
+    if (v.dir) rows.push(`<div class="lead-r"><span>${esc(v.dir.title || 'Administracijos direktorius')}</span><div>${who(v.dir)}</div></div>`);
+    if (v.deps?.length) rows.push(`<div class="lead-r"><span>Direktoriaus ${v.deps.length > 1 ? 'pavaduotojai' : 'pavaduotojas'}</span><div>${v.deps.map(x => '<div>' + who(x) + '</div>').join('')}</div></div>`);
+    let maj = '';
+    if (v.ruling?.length && c) {
+      const seats = c.lists.filter(l => v.ruling.includes(l.name)).reduce((s, l) => s + l.seats, 0), half = c.seats / 2;
+      maj = `<div class="lead-r"><span>Valdančioji dauguma <small class="lead-q">(įvertis)</small></span><div>${v.ruling.map(n => `<span class="pchip"><i class="pdot" style="background:${col[n] || '#888'}"></i>${esc(shortName(n))}</span>`).join(' ')}
+        <small class="lead-n">${seats} iš ${c.seats} vietų${seats > half ? '' : ' – mažiau nei pusė, tikėtina, kad dauguma platesnė'}</small></div></div>`;
+    }
+    if (!rows.length) return '';
+    return `<section class="gov lead"><p class="el-h">Savivaldybės vadovybė</p>${rows.join('')}${maj}
+      <p class="hint">Šaltinis – lrvalstybe.lt savivaldybių kontaktai (tikrinta ${esc(vad.checked)}). Partija – 2023 m. savivaldos rinkimų sąrašas (VRK), dabar narystė gali skirtis. Nuo 2023 m. vicemerus skiria meras, jie gali būti ne tarybos nariai. Dauguma – įvertis pagal mero ir vicemerų partijas.${v.url ? ` <a href="${esc(v.url)}" target="_blank" rel="noopener">Savivaldybės svetainė ↗</a>` : ''}</p></section>`;
   }
 
   // horizontalios juostos: [pavadinimas, reikšmė]
@@ -180,5 +203,5 @@ window.Government = (() => {
     return `<section class="gov hist-sav"><p class="el-h">Istorinis vaizdas · ${y} m.</p>${rows.join('')}${council}${oldE}
       <p class="hint">Gyventojai – VDA, dabartinėmis savivaldybių ribomis (nuo 1996 m.). Merai ir tarybos – VRK rinkimų rezultatai (nuo 2019 m.${oldE ? '; 2009–2015 m. – VRK archyvas' : ''}).</p></section>`;
   }
-  return { load, loadHist, histSavHtml, councilHtml, budgetHtml, seimasHtml, stateFinanceHtml };
+  return { load, loadHist, histSavHtml, councilHtml, leadHtml, budgetHtml, seimasHtml, stateFinanceHtml };
 })();
