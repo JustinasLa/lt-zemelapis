@@ -479,19 +479,21 @@ function paintStats() {
 let stat3d = false; try { stat3d = localStorage.getItem('ltz-stat3d') === '1'; } catch { }
 const STAT3D_H = { seniunijos: 20000, savivaldybes: 45000, apskritys: 80000 };
 // 3D režime ribų linijos (valstybės, apskričių, savivaldybių, seniūnijų) slepiamos – jos guli ant žemės ir „perkerta“ stulpelius
-const LINES3D = ['valstybe', 'apskritys', 'savivaldybes', 'seniunijos'].flatMap(l => [l + '-line', l + '-dline']);
-let lines3dHidden = null;
-function lines3d(hide) {
-  if (hide && !lines3dHidden) {
-    lines3dHidden = LINES3D.filter(l => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none');
-    lines3dHidden.forEach(l => map.setLayoutProperty(l, 'visibility', 'none'));
-  } else if (!hide && lines3dHidden) {
-    lines3dHidden.forEach(l => map.getLayer(l) && map.setLayoutProperty(l, 'visibility', 'visible')); lines3dHidden = null;
-  }
-}
+let in3d = false; // 3D stulpeliai įjungti – ribų linijos slepiamos (syncAdminVisibility tai gerbia)
+function lines3d(hide) { if (in3d === hide) return; in3d = hide; syncAdminVisibility(); }
+let stat3dK = 1; try { stat3dK = +localStorage.getItem('ltz-stat3d-k') || 1; } catch { }
 function update3d() {
   const id = 'stat-3d', c = statCtx, btn = $('#stat3dBtn');
   btn?.setAttribute('aria-pressed', String(!!stat3d)); btn?.classList.toggle('on', !!stat3d);
+  let hk = $('#stat3dK');
+  if (!hk && btn) {
+    hk = document.createElement('label'); hk.id = 'stat3dK'; hk.className = 'stat3d-k';
+    hk.innerHTML = '<span>Stulpelių aukštis</span><input type="range" min="0.2" max="4" step="0.1" aria-label="Stulpelių aukštis"><output></output>';
+    (btn.closest('.leg-head') || btn.parentElement).after(hk);
+    const inp = hk.querySelector('input'); inp.value = stat3dK; hk.querySelector('output').textContent = '×' + (+stat3dK).toFixed(1);
+    inp.oninput = () => { stat3dK = +inp.value; hk.querySelector('output').textContent = '×' + stat3dK.toFixed(1); try { localStorage.setItem('ltz-stat3d-k', stat3dK); } catch { } update3d(); };
+  }
+  if (hk) hk.hidden = !(stat3d && c);
   for (const l of [id]) if (map.getLayer(l) && (!stat3d || !c || map.getLayer(l).source !== c.lvl)) map.removeLayer(l);
   lines3d(!!(stat3d && c));
   if (!stat3d || !c) return;
@@ -500,7 +502,7 @@ function update3d() {
   map.setPaintProperty(id, 'fill-extrusion-color', ['coalesce', ['get', '_col'], '#888']);
   // neigiamos reikšmės – „duobės“: visa Lietuva pakeliama į plokštikalnę (nulio lygis = didžiausio neigiamo gylis),
   // teigiamos kyla virš jos, neigiamos įsmenga žemiau (nulio lygį rodo artimų nuliui teritorijų aukštis ir legendos užrašas)
-  const Hm = STAT3D_H[c.lvl] || 40000, mn = Math.min(0, ...c.vals), mxv = Math.max(0, ...c.vals);
+  const Hm = (STAT3D_H[c.lvl] || 40000) * stat3dK, mn = Math.min(0, ...c.vals), mxv = Math.max(0, ...c.vals);
   const neg = mn < 0, zero = neg ? -mn / max * Hm : 0;
   map.setPaintProperty(id, 'fill-extrusion-height', neg
     ? ['max', Hm * 0.01, ['+', zero, ['*', ['/', ['to-number', ['get', '_sc']], max], Hm]]]
@@ -571,8 +573,9 @@ window.currentBase = () => document.querySelector('#baseSeg button.on')?.dataset
 function syncAdminVisibility() {
   // istorijos režime (praeities metai) ar įjungus tarpukario ribas dabartinės ribos nerodomos – kad nesimaišytų
   const hide = document.body.classList.contains('hist-past') || !!window.ltHideModern?.();
-  setVis('valstybe-line', !hide && $('#lyr-valstybe').checked); setVis('valstybe-dline', !hide && $('#lyr-valstybe').checked);
-  for (const l of ORDER) { const on = !hide && $('#lyr-' + l).checked; setVis(l + '-line', on); setVis(l + '-dline', on); setVis(l + '-fill', on); }
+  const hl = hide || in3d; // 3D režime ribos guli ant žemės ir matosi kiaurai stulpelius – slepiamos
+  setVis('valstybe-line', !hl && $('#lyr-valstybe').checked); setVis('valstybe-dline', !hl && $('#lyr-valstybe').checked);
+  for (const l of ORDER) { const on = !hide && $('#lyr-' + l).checked; setVis(l + '-line', on && !in3d); setVis(l + '-dline', on && !in3d); setVis(l + '-fill', on); }
   const off = $('#lyr-official').checked;
   for (const [key, url] of Object.entries(C.official)) {
     if (off && !map.getSource('off-' + key)) { // įkeliama tik įjungus
