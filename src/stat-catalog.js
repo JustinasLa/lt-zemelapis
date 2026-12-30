@@ -114,19 +114,31 @@
     return res;
   }
 
+  // dviejų laikotarpių palyginimas: visada vėlesnis minus ankstesnis; mode 'abs' – skirtumas, 'pct' – pokytis %
+  function diffRes(tab, perA, perB, get, mode) {
+    const [late, early] = String(tab.per[perA]).localeCompare(String(tab.per[perB])) >= 0 ? [perA, perB] : [perB, perA];
+    const a = get(late), b = get(early), values = new Map();
+    const f = (x, y) => mode === 'pct' ? (y ? +((x - y) / Math.abs(y) * 100).toFixed(2) : null) : +(x - y).toFixed(4);
+    for (const [k, v] of a.values) { const o = b.values.get(k); if (o != null) { const d = f(v, o); if (d != null && isFinite(d)) values.set(k, d); } }
+    return { values, lt: a.lt != null && b.lt != null ? f(a.lt, b.lt) : null, regMode: a.regMode, unit: a.unit, from: String(tab.per[early]), to: String(tab.per[late]) };
+  }
+  const cmpBox = cls => `<div class="cmp-box"><div class="field"><label>Palyginti su laikotarpiu</label><select class="${cls}"><option value="">– nelyginti –</option></select></div>
+    <div class="seg cmp-mode" role="group" aria-label="Pokyčio rodymas"><button type="button" data-cm="abs" class="on">Skirtumas</button><button type="button" data-cm="pct">Pokytis %</button></div></div>`;
+  const fillCmp = (sel, opts, cur, val) => { sel.innerHTML = '<option value="">– nelyginti –</option>' + opts.filter(([, i]) => i !== cur).map(([p, i]) => `<option value="${i}">${esc(p)}</option>`).join(''); sel.value = val != null && val !== cur && opts.some(([, i]) => i === val) ? String(val) : ''; return sel.value === '' ? null : +sel.value; };
+
   const LEVEL_NAMES = { seniunijos: 'Seniūnijos', savivaldybes: 'Savivaldybės', apskritys: 'Apskritys' };
   const FINE_FIRST = ['seniunijos', 'savivaldybes', 'apskritys'];
 
   window.StatPresets = function ({ root, getLevel, setLevel, onChange, custom = {} }) {
     const presets = window.STAT_PRESETS || [];
-    const st = { item: null, spec: null, per: null, open: null, levels: [] };
+    const st = { item: null, spec: null, per: null, open: null, levels: [], cmp: null, cm: 'abs' };
 
     function render() {
       const selBox = `<div class="pc-sel"><div class="seg pc-lv" role="group" aria-label="Lygis"></div>
-        <div class="field"><label for="pcPer">Laikotarpis</label><select id="pcPer"></select></div><p class="hint pc-note"></p></div>`;
+        <div class="field"><label for="pcPer">Laikotarpis</label><select id="pcPer"></select></div>${cmpBox('pc-cmp')}<p class="hint pc-note"></p></div>`;
       root.innerHTML = presets.map((c, ci) =>
         `<details class="pc"${st.open === ci ? ' open' : ''} data-ci="${ci}"><summary>${esc(c.cat)}</summary><ul>` +
-        c.items.map(it => `<li><button type="button" data-id="${esc(it.id)}" class="${st.item?.id === it.id ? 'on' : ''}">${esc(it.label)}</button>${st.item?.id === it.id ? (it.custom ? customBox() : selBox) : ''}</li>`).join('') +
+        c.items.map(it => `<li><button type="button" data-id="${esc(it.id)}" class="${st.item?.id === it.id ? 'on' : ''}">${esc(it.label)}</button>${st.item?.id === it.id ? (it.custom === 'senpop' ? `<div class="pc-sel"><p class="hint pc-note">Kiek žmonių gyvena kiekvienoje seniūnijoje – 2021 m. gyventojų ir būstų surašymo duomenys, suskaičiuoti iš 1 km gardelės. Naujesnių oficialių duomenų seniūnijų lygiu VDA neskelbia. Miestuose be seniūnijų – miesto gyventojai.</p></div>` : it.custom ? customBox() : selBox) : ''}</li>`).join('') +
         `</ul></details>`).join('');
       if (st.spec) renderSel();
     }
@@ -145,7 +157,7 @@
       const values = await g.senValues(); if (st.item?.custom !== 'grid' || st.mode !== 'sen') return;
       onChange({ id: 'tankis1km', label: 'Gyventojų tankis', sub: '', period: '2021', unit: 'gyv./km²', values, source: 'Valstybės duomenų agentūra, 2021 m. surašymas (1 km gardelė, CC BY 4.0)' });
     }
-    function leaveCustom() { if (st.item?.custom) { custom.grid?.show(false); st.mode = null; } }
+    function leaveCustom() { if (st.item?.custom === 'grid') custom.grid?.show(false); if (st.item?.custom) st.mode = null; }
 
     // ar lygiui yra bent vieno laikotarpio duomenų
     const hasLevel = lvl => sortedPer(st.spec.tab).some(([, i]) => computeSpec(st.spec, lvl, i).values.size > 0);
@@ -153,6 +165,13 @@
     async function choose(id) {
       const it = presets.flatMap(c => c.items).find(x => x.id === id); if (!it) return;
       leaveCustom();
+      if (it.custom === 'senpop') {
+        st.item = it; st.spec = null; st.open = presets.findIndex(c => c.items.includes(it)); render();
+        setLevel('seniunijos');
+        const values = await custom.grid.senValues('pop'); if (st.item !== it) return;
+        onChange({ id: 'gyvsen', label: 'Gyventojų skaičius', sub: 'pagal seniūnijas', period: '2021', unit: 'gyv.', values, source: 'Valstybės duomenų agentūra, 2021 m. gyventojų ir būstų surašymas (1 km gardelė, CC BY 4.0)' });
+        return;
+      }
       if (it.custom) { st.item = it; st.spec = null; st.open = presets.findIndex(c => c.items.includes(it)); setMode('grid'); return; }
       st.item = it; st.spec = null; st.open = presets.findIndex(c => c.items.includes(it)); render();
       root.querySelector('.pc-note').textContent = 'Įkeliama…';
@@ -181,7 +200,12 @@
       const sel = box.querySelector('#pcPer');
       sel.innerHTML = ps.map(([p, i]) => `<option value="${i}">${esc(p)}</option>`).join('');
       if (st.per != null) sel.value = String(st.per);
-      sel.onchange = () => { st.per = +sel.value; emit(); };
+      sel.onchange = () => { st.per = +sel.value; renderSel(); emit(); };
+      // palyginimas – ne rodikliams, kurie patys yra pokytis
+      const cb = box.querySelector('.cmp-box'); cb.hidden = !!st.spec.change || ps.length < 2;
+      st.cmp = cb.hidden ? null : fillCmp(cb.querySelector('.pc-cmp'), ps, st.per, st.cmp);
+      cb.querySelector('.pc-cmp').onchange = e => { st.cmp = e.target.value === '' ? null : +e.target.value; renderSel(); emit(); };
+      cb.querySelectorAll('[data-cm]').forEach(b => { b.classList.toggle('on', b.dataset.cm === st.cm); b.disabled = st.cmp == null; b.onclick = ev => { ev.stopPropagation(); st.cm = b.dataset.cm; renderSel(); emit(); }; });
     }
 
     function emit() {
@@ -189,6 +213,13 @@
       if (!st.spec || st.per == null) {
         if (note) note.textContent = 'Šiam lygiui duomenų nėra.';
         onChange({ id: it.id, label: it.label, values: new Map(), unit: it.unit || '', source: SRC });
+        return;
+      }
+      if (st.cmp != null && !st.spec.change) {
+        const d = diffRes(st.spec.tab, st.per, st.cmp, i => computeSpec(st.spec, lvl, i), st.cm);
+        if (note) note.textContent = `Pokytis nuo ${d.from} iki ${d.to}${st.cm === 'pct' ? ' procentais' : ''}. Mėlyna – didėjo, raudona – mažėjo.`;
+        onChange({ id: it.id + ':cmp:' + st.cm, label: it.label + (st.cm === 'pct' ? ' – pokytis %' : ' – pokytis'), sub: '', period: `${d.from} → ${d.to}`,
+          unit: st.cm === 'pct' ? '%' : (it.unit != null ? it.unit : (d.unit || '')), lt: d.lt ?? null, values: d.values, regMode: !!d.regMode, diverging: true, source: SRC });
         return;
       }
       const res = computeSpec(st.spec, lvl, st.per);
@@ -225,7 +256,7 @@
   // ---------- visų rodiklių naršyklė ----------
   window.StatCatalog = function ({ root, base, getLevel, setLevel, onChange }) {
     if (base) BASE = base;
-    const st = { cat: null, tab: null, meta: null, dimSel: [], per: null, unit: null };
+    const st = { cat: null, tab: null, meta: null, dimSel: [], per: null, unit: null, cmp: null, cm: 'abs' };
     root.innerHTML = `
       <div class="sc-browse">
         <input class="sc-q" type="search" placeholder="Ieškoti, pvz. gimusieji, nedarbas, galvijai…" aria-label="Ieškoti rodiklio">
@@ -236,6 +267,7 @@
         <div class="sc-title"></div>
         <div class="sc-dims"></div>
         <div class="field"><label>Laikotarpis</label><select class="sc-per"></select></div>
+        ${cmpBox('sc-cmp')}
         <p class="hint sc-note"></p>
       </div>`;
     const $ = s => root.querySelector(s);
@@ -296,13 +328,27 @@
       st.per = order[0][1];
       for (const [, i] of order) { if (extract(tab, getLevel(), st.dimSel, i, st.unit).values.size) { st.per = i; break; } }
       $('.sc-per').value = String(st.per);
+      st.cmp = null; syncCmp();
       emit();
+    }
+    function syncCmp() {
+      const order = sortedPer(st.tab), cb = $('.cmp-box'); cb.hidden = order.length < 2;
+      st.cmp = cb.hidden ? null : fillCmp($('.sc-cmp'), order, st.per, st.cmp);
+      cb.querySelectorAll('[data-cm]').forEach(b => { b.classList.toggle('on', b.dataset.cm === st.cm); b.disabled = st.cmp == null; });
     }
 
     function emit() {
       const tab = st.tab; if (!tab) return;
       const lvl = getLevel();
       const ok = st.meta.lv.some(l => (LV[lvl] || []).includes(l));
+      if (ok && st.cmp != null) {
+        const d = diffRes(tab, st.per, st.cmp, i => extract(tab, lvl, st.dimSel, i, st.unit), st.cm);
+        const sub0 = tab.dims.map((dd, k) => dd.v[st.dimSel[k]]).filter(v => v != null && !TOTAL_RE.test(String(v))).join(', ');
+        $('.sc-note').textContent = d.values.size ? `Pokytis nuo ${d.from} iki ${d.to}${st.cm === 'pct' ? ' procentais' : ''}, ${d.values.size} teritorijų. Mėlyna – didėjo, raudona – mažėjo.` : 'Šiems laikotarpiams bendrų duomenų nėra.';
+        onChange({ id: tab.t + ':cmp:' + st.cm, label: st.meta.title.split(' | ')[0] + (st.cm === 'pct' ? ' – pokytis %' : ' – pokytis'), sub: sub0, period: `${d.from} → ${d.to}`,
+          unit: st.cm === 'pct' ? '%' : (d.unit || ''), lt: d.lt ?? null, values: d.values, regMode: !!d.regMode, diverging: true, source: SRC });
+        return;
+      }
       const res = ok ? extract(tab, lvl, st.dimSel, st.per, st.unit) : { values: new Map() };
       const sub = tab.dims.map((d, k) => d.v[st.dimSel[k]]).filter(v => v != null && !TOTAL_RE.test(String(v))).join(', ');
       $('.sc-note').textContent = !ok ? 'Šis rodiklis neturi duomenų pasirinktam lygiui – pakeisk lygį viršuje.'
@@ -327,7 +373,9 @@
       if (s.dataset.u) st.unit = +s.value; else st.dimSel[+s.dataset.k] = +s.value;
       emit();
     });
-    $('.sc-per').onchange = () => { st.per = +$('.sc-per').value; emit(); };
+    $('.sc-per').onchange = () => { st.per = +$('.sc-per').value; syncCmp(); emit(); };
+    $('.sc-cmp').onchange = () => { st.cmp = $('.sc-cmp').value === '' ? null : +$('.sc-cmp').value; syncCmp(); emit(); };
+    root.querySelector('.sc-sel').addEventListener('click', e => { const b = e.target.closest('[data-cm]'); if (!b || b.disabled) return; e.stopPropagation(); st.cm = b.dataset.cm; syncCmp(); emit(); });
     let qt; $('.sc-q').oninput = () => { clearTimeout(qt); qt = setTimeout(renderList, 150); };
 
     const ready = fetchJsonGz(BASE + 'catalog.json.gz')
