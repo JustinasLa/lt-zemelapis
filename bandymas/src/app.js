@@ -1425,7 +1425,7 @@ const HINTS = {
   point: 'Spausk žemėlapyje, kur padėti tašką.',
   rectangle: 'Spausk vieną kampą, tada priešingą.',
   circle: 'Spausk centrą, tada spindulio galą.',
-  freehand: 'Spausk, vesk pelę ir spausk dar kartą, kad užbaigtum.',
+  freehand: 'Spausk, vesk pelę ir spausk dar kartą, kad užbaigtum – arba laikyk nuspaudęs ir piešk.',
   select: 'Tempk taškus arba visą figūrą; tarpiniai taškai prideda naujų. Delete – ištrinti tašką.',
   merge: 'Spausk sklypą (priartinus), seniūniją, savivaldybę, gyvenamąją vietovę ar savo brėžinį – jis pridedamas prie ploto. Spausk dar kartą – atimamas.',
   static: 'Spausk brėžinį žemėlapyje ar sąraše – pakeisi pavadinimą, spalvas, aprašymą. Naujam brėžiniui pasirink įrankį.'
@@ -1649,7 +1649,7 @@ function initDraw() {
     adapter: new window.terraDrawMaplibreGlAdapter.TerraDrawMapLibreGLAdapter({ map }),
     modes: [
       new T.TerraDrawPointMode(), new T.TerraDrawLineStringMode(), new T.TerraDrawPolygonMode(),
-      new T.TerraDrawRectangleMode(), new T.TerraDrawCircleMode(), new T.TerraDrawFreehandMode(),
+      new T.TerraDrawRectangleMode(), new T.TerraDrawCircleMode(), new T.TerraDrawFreehandMode({ drawInteraction: 'click-move-or-drag' }),
       new T.TerraDrawSelectMode({ styles: (() => { const P = (k, d) => f => f.properties?.[k] ?? d; return {
         selectedPolygonColor: P('fill', '#ff5a1f'), selectedPolygonFillOpacity: P('fop', 0.25), selectedPolygonOutlineColor: P('stroke', '#ff5a1f'), selectedPolygonOutlineWidth: P('width', 2.5),
         selectedLineStringColor: P('stroke', '#ff5a1f'), selectedLineStringWidth: P('width', 2.5), selectedPointColor: P('stroke', '#ff5a1f'), selectedPointWidth: P('size', 7),
@@ -1693,9 +1693,12 @@ function setTool(t) {
   $$('#toolbar button').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   // telefone braižant – langas susitraukia iki įrankių juostelės, kad liktų vietos žemėlapiui
   $('#drawPanel')?.classList.toggle('dr-drawing', !['static', 'select'].includes(t));
-  $('#drawHint').textContent = HINTS[t] || '';
+  $('#drawHint').textContent = (t === 'freehand' && isTouch() ? 'Vesk pirštu – piešk formą. Atleidus pirštą forma užsidaro. Žemėlapį stumdyk dviem pirštais.' : HINTS[t]) || '';
   $('#hoverTip').hidden = true;
+  // laisva ranka telefone: vienas pirštas piešia, žemėlapis nejuda (stumdyti ir priartinti – dviem pirštais)
+  if (isTouch()) { const fh = t === 'freehand'; if (fh) map.dragPan.disable(); else if (!map.dragPan.isEnabled()) map.dragPan.enable(); map.getCanvasContainer().style.touchAction = fh ? 'none' : ''; map.getCanvas().style.touchAction = fh ? 'none' : ''; }
 }
+function isTouch() { return matchMedia('(pointer: coarse)').matches; }
 
 // ribos koregavimas
 function startEdit() {
