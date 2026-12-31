@@ -787,11 +787,19 @@ async function wikiFor(name, ll) {
   const st = stem.slice(0, Math.max(4, Math.min(stem.length - 2, 6))).toLowerCase();
   const api = 'https://lt.wikipedia.org/w/api.php?origin=*&format=json&';
   const geo = await fetch(api + `action=query&list=geosearch&gscoord=${ll[1]}|${ll[0]}&gsradius=10000&gslimit=50`).then(r => r.json());
-  const hit = (geo.query?.geosearch || []).find(x => x.title.toLowerCase().startsWith(st));
-  if (!hit) return null;
-  const q = await fetch(api + `action=query&prop=extracts|pageimages|info&exintro=1&explaintext=1&exsentences=4&piprop=thumbnail&pithumbsize=320&inprop=url&pageids=${hit.pageid}`).then(r => r.json());
-  const pg = Object.values(q.query?.pages || {})[0]; if (!pg) return null;
-  return { title: pg.title, text: pg.extract || '', url: pg.fullurl || 'https://lt.wikipedia.org/?curid=' + hit.pageid, img: pg.thumbnail?.source };
+  // tik straipsniai, kurių pavadinimo pirmas žodis prasideda vietovės vardu ir kurie nėra apie ežerą, tvenkinį, piliakalnį ir pan.
+  const NOT = /tvenkin|ežer|upė|upel|piliakaln|bažnyč|koplyč|mokykl|kapin|dvar|park|stot|hidroelektr|mišk|draustin|pilkap|alkakaln|kalnas|kalva|tiltas|malūn|gimnazij|parapij|seniūnij|apylink|klebonij|muziej|pėdsak|akmuo|ąžuol|pušis|liepa|šaltin|kūdr|pelk|raist|bala|pievos|telšių|gatvė/i;
+  const hits = (geo.query?.geosearch || []).filter(x => x.title.split(/[\s(]/)[0].toLowerCase().startsWith(st) && !NOT.test(x.title)).slice(0, 6);
+  if (!hits.length) return null;
+  const q = await fetch(api + `action=query&prop=extracts|pageimages|info&exintro=1&explaintext=1&exsentences=4&exlimit=max&piprop=thumbnail&pithumbsize=320&inprop=url&pageids=${hits.map(h => h.pageid).join('|')}`).then(r => r.json());
+  const pages = q.query?.pages || {};
+  // straipsnio pradžia turi sakyti, kad tai gyvenamoji vietovė (to paties tipo – pirmenybė)
+  const want = { 'k.': 'kaim', 'm.': 'mi(?:estas|est)', 'mstl.': 'miestel', 'vs.': 'viensėd', 'gyv.': 'gyvenviet' }[(name.match(/\S+$/) || [''])[0]];
+  const isPlace = t => /\b(kaimas|miestas|miestelis|viensėdis|gyvenvietė|vienkiemis|kurortas|kaimo|miesto)\b/i.test(t.slice(0, 220));
+  const ordered = hits.map(h => pages[h.pageid]).filter(Boolean);
+  const pg = ordered.find(p => want && new RegExp(want, 'i').test((p.extract || '').slice(0, 220))) || ordered.find(p => isPlace(p.extract || ''));
+  if (!pg) return null;
+  return { title: pg.title, text: pg.extract || '', url: pg.fullurl || 'https://lt.wikipedia.org/?curid=' + pg.pageid, img: pg.thumbnail?.source };
 }
 async function areaCard(kind, props, lngLat) {
   const isG = kind === 'gyv', key = isG ? 'g:' + props.code : 'kv:' + props.kodas;

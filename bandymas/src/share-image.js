@@ -43,9 +43,11 @@
     let y = pad;
     if (st.title) {
       g.font = `700 ${62 * s}px ${serif}`; g.fillStyle = S.ink;
-      for (const ln of wrap(g, st.title, W - 2 * pad, 3)) { g.fillText(ln, pad, y); y += 70 * s; }
+      // lietuviškos nosinės (ų, ą, ę, į) leidžiasi žemiau – daugiau vietos tarp eilučių ir iki paantraštės
+      for (const ln of wrap(g, st.title, W - 2 * pad, 3)) { g.fillText(ln, pad, y); y += 80 * s; }
+      y += 8 * s;
     }
-    if (st.sub) { y += 4 * s; g.font = `400 ${30 * s}px ${sans}`; g.fillStyle = S.sub; for (const ln of wrap(g, st.sub, W - 2 * pad, 2)) { g.fillText(ln, pad, y); y += 38 * s; } }
+    if (st.sub) { g.font = `400 ${30 * s}px ${sans}`; g.fillStyle = S.sub; for (const ln of wrap(g, st.sub, W - 2 * pad, 2)) { g.fillText(ln, pad, y); y += 42 * s; } }
     // apačia: šaltinis kairėje, prekės ženklas dešinėje
     const fy = H - pad - 22 * s;
     g.font = `700 ${30 * s}px ${serif}`; const brand = 'lt-zemelapis.lt', bw = g.measureText(brand).width;
@@ -56,14 +58,14 @@
     if (st.source && (c.source || credit)) {
       g.font = `400 ${17 * s}px ${sans}`; g.fillStyle = S.sub;
       const ls = wrap(g, [c.source ? 'Šaltinis: ' + c.source : '', credit ? 'Pagrindas: ' + credit : ''].filter(Boolean).join(' · '), W - 3 * pad - Math.max(bw, 250 * s), 3);
-      ls.forEach((ln, i) => g.fillText(ln, pad, fy + (i - ls.length + 1) * 22 * s + 26 * s));
+      ls.forEach((ln, i) => g.fillText(ln, pad, fy + (i - ls.length + 1) * 25 * s + 26 * s));
     }
     // legenda
     if (st.legend && c.scale) {
       const sc = c.scale, lw = Math.min(520 * s, W - 2 * pad), lh = 18 * s, lx = pad, ly = fy - 96 * s;
       g.font = `600 ${20 * s}px ${sans}`; g.fillStyle = S.ink;
       const unit = c.unit && !/^\d/.test(c.unit) ? c.unit : '';
-      if (unit) g.fillText(unit, lx, ly - 30 * s);
+      if (unit) g.fillText(unit, lx, ly - 34 * s);
       const fv = v => A.fmtStatShort(v, { ...c.ind, unit: c.unit === '%' ? '%' : '' });
       g.font = `400 ${19 * s}px ${sans}`; g.fillStyle = S.sub;
       if (sc.mode === 'class' && sc.classes) {
