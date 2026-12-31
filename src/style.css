@@ -1102,3 +1102,27 @@ details.src-more[open]>summary{margin-bottom:4px}
 #stat3dBtn::before{border-radius:2px;background:none;border:1.5px solid currentColor;width:8px;height:8px;margin-top:-5px;box-shadow:2px -2px 0 -0.5px currentColor}
 .stat3d-k{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin:6px 0 2px;font-size:12px;color:var(--muted,#9aa)}
 .stat3d-k[hidden]{display:none}.stat3d-k input{width:100%}.stat3d-k output{min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+.ar-wiki{display:grid;grid-template-columns:auto 1fr;gap:10px;margin:8px 0;padding:8px;border-radius:8px;background:var(--panel2,rgba(127,127,127,.08));font-size:13px;line-height:1.4}
+.ar-wiki img{width:96px;height:72px;object-fit:cover;border-radius:6px}.ar-wiki p{margin:0}.ar-wiki .src{grid-column:1/-1;font-size:11px}
+.ar-wiki:not(:has(img)){grid-template-columns:1fr}
+/* paveikslėlis dalinimuisi */
+.stat-extra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+.stat-extra label{display:flex;align-items:center;gap:6px;color:var(--muted,#9aa)}.stat-extra select{font-size:12px}
+.stat-extra .share-img-btn{margin-left:auto}
+.si-back{position:fixed;inset:0;z-index:9000;background:#0b0d11}
+.si-frame{position:fixed;z-index:9002;pointer-events:none;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.si-over{width:100%;height:100%;display:block}
+.si-panel{position:fixed;right:0;top:0;bottom:0;width:340px;z-index:9003;overflow:auto;background:var(--panel,#1c1f25);color:var(--fg,#eee);padding:12px 16px 20px;box-sizing:border-box;font-size:13px}
+.si-panel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:15px}
+.si-f{display:grid;gap:4px;margin:8px 0}.si-f span{color:var(--muted,#9aa);font-size:12px}.si-f input,.si-f select{width:100%;box-sizing:border-box}
+.si-checks{display:grid;gap:4px;margin:10px 0}.si-3d{border:1px solid rgba(127,127,127,.3);border-radius:8px;padding:6px 10px;margin:10px 0}
+.si-r{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:6px;margin:4px 0}.si-r span{color:var(--muted,#9aa);font-size:12px}
+.si-go{margin-top:12px}.si-go button{flex:1}
+body.si-open #legendDock,body.si-open #card{visibility:hidden}
+@media (max-width:760px){.si-panel{top:auto;height:260px;width:100%}}
+.stat-extra select{max-width:150px}
+body.si-open #map > :not(.maplibregl-canvas-container):not(canvas){display:none!important}
+/* ikona – eilutėje, ne absoliuti (telefone mygtukų paraštės perrašomos ir ikona užlipdavo ant teksto) */
+.cs-btn,#legendDock .cs-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 11px!important;white-space:nowrap}
+.cs-btn::before,#legendDock .cs-btn::before{position:static;flex:none;margin:0}
+#stat3dBtn::before{margin-top:3px}

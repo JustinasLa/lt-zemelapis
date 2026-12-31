@@ -425,7 +425,7 @@ function applyStats() {
   for (const l of ORDER) { map.setPaintProperty(l + '-fill', 'fill-color', 'rgba(0,0,0,0)'); setVis(l + '-nodata', false); }
   const leg = $('#statLegend'), top = $('#statTop');
   statCtx = null; statScale = null;
-  if (!ind) { leg.hidden = top.hidden = true; ColorScale.close(); update3d(); return; }
+  if (!ind) { leg.hidden = top.hidden = true; ColorScale.close(); update3d(); updateStatLabels(); return; }
   $('#lyr-' + lvl).checked = true; syncAdminVisibility();
   setVis(lvl + '-nodata', true); // be duomenų – pilkas brūkšniavimas
   const vals = data[lvl].features.map(f => f.properties[ind.prop]).filter(v => v != null).sort((a, b) => a - b);
@@ -472,7 +472,59 @@ function paintStats() {
   $('#statClasses').innerHTML = (s.mode === 'class' ? [...sc.classes].filter(q => q.n).reverse().map(q => `<li><i style="background:${q.color}"></i><span>${esc(rng(q))}</span><small>${q.n}</small></li>`).join('') : '')
     + (missing ? `<li><i class="nodata"></i><span>Nėra duomenų</span><small>${missing}</small></li>` : '');
   $('#statClasses').hidden = !$('#statClasses').innerHTML;
-  update3d();
+  update3d(); statExtras(); updateStatLabels();
+}
+// ---------- užrašai ant žemėlapio (pavadinimas ir (ar) reikšmė kiekvienoje teritorijoje) ----------
+let statLbl = ''; try { statLbl = localStorage.getItem('ltz-stat-lbl') || ''; } catch { }
+const lblPts = new WeakMap();
+const shortName = n => String(n || '').replace(' savivaldybė', '').replace(' rajono', ' r.').replace(' miesto', ' m.').replace(' seniūnija', '').replace(' apskritis', ' apskr.');
+function fmtStatShort(v, ind) {
+  const u = ind?.unit || '', pct = u === '%' || /proc/.test(u), plus = ind?.diverging && v > 0 ? '+' : '';
+  const a = Math.abs(v), d = a < 10 ? (a < 1 ? 2 : 1) : a < 100 ? 1 : 0;
+  const num = a >= 100000 ? fmt(v / 1000, 0) + ' tūkst.' : fmt(v, d);
+  return plus + num + (pct ? ' %' : u && u.length <= 6 && !/^\d/.test(u) && !/asmen|gyv\./.test(u) ? ' ' + u : '');
+}
+function updateStatLabels() {
+  const c = statCtx, id = 'stat-lbl';
+  if (!c || !statLbl) { if (map.getLayer(id)) map.removeLayer(id); return; }
+  const fs = [];
+  for (const f of data[c.lvl].features) {
+    const v = f.properties[c.ind.prop]; if (v == null) continue;
+    let pt = lblPts.get(f); if (!pt) { try { pt = turf.pointOnFeature(f).geometry.coordinates; } catch { continue; } lblPts.set(f, pt); }
+    const n = shortName(f.properties.name), val = fmtStatShort(v, c.ind);
+    fs.push({ type: 'Feature', geometry: { type: 'Point', coordinates: pt }, properties: { t: statLbl === 'v' ? val : statLbl === 'n' ? n : n + '\n' + val, k: -Math.abs(v) } });
+  }
+  const fc = { type: 'FeatureCollection', features: fs };
+  if (map.getSource(id)) map.getSource(id).setData(fc); else map.addSource(id, { type: 'geojson', data: fc });
+  if (!map.getLayer(id)) map.addLayer({ id, type: 'symbol', source: id,
+    layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Medium'], 'symbol-sort-key': ['get', 'k'], 'text-padding': 2, 'text-max-width': 8, 'text-line-height': 1.1,
+      'text-size': c.lvl === 'seniunijos' ? ['interpolate', ['linear'], ['zoom'], 7, 9, 10, 12] : c.lvl === 'apskritys' ? 14 : ['interpolate', ['linear'], ['zoom'], 6, 10, 9, 14], 'text-pitch-alignment': 'viewport' },
+    paint: { 'text-color': '#16181d', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.6 } });
+  else map.setLayoutProperty(id, 'text-size', c.lvl === 'seniunijos' ? ['interpolate', ['linear'], ['zoom'], 7, 9, 10, 12] : c.lvl === 'apskritys' ? 14 : ['interpolate', ['linear'], ['zoom'], 6, 10, 9, 14]);
+  try { map.moveLayer(id); } catch { }
+}
+// legendoje: užrašų pasirinkimas ir paveikslėlio dalinimuisi mygtukas
+function statExtras() {
+  const btn = $('#stat3dBtn'); if (!btn || $('#statExtra')) return;
+  const box = document.createElement('div'); box.id = 'statExtra'; box.className = 'stat-extra';
+  box.innerHTML = `<label><span>Užrašai</span><select aria-label="Užrašai ant žemėlapio">
+      <option value="">nerodyti</option><option value="v">reikšmės</option><option value="nv">pavadinimai ir reikšmės</option><option value="n">pavadinimai</option></select></label>
+    <button type="button" class="cs-btn share-img-btn" title="Paruošti gražų paveikslėlį socialiniams tinklams">Paveikslėlis dalinimuisi</button>`;
+  (btn.closest('.leg-head') || btn.parentElement).after(box);
+  const sel = box.querySelector('select'); sel.value = statLbl;
+  sel.onchange = () => { statLbl = sel.value; try { localStorage.setItem('ltz-stat-lbl', statLbl); } catch { } updateStatLabels(); document.dispatchEvent(new CustomEvent('stat-lbl')); };
+  box.querySelector('.share-img-btn').onclick = () => openShareImage();
+}
+async function openShareImage() {
+  if (!statCtx) return;
+  await (window.ltLazy ? ltLazy.need('share-image') : Promise.resolve()).catch(() => { });
+  window.ShareImage?.open({
+    map, esc, fmt, fmtStatShort, shortName,
+    ctx: () => statCtx && { ...statCtx, scale: statScale, title: statCtx.ind.label, sub: [statCtx.ind.sub, statCtx.ind.period].filter(Boolean).join(' · '), source: statCtx.ind.source || '', unit: statCtx.ind.unit || '' },
+    labels: { get: () => statLbl, set: v => { statLbl = v; const sel = $('#statExtra select'); if (sel) sel.value = v; updateStatLabels(); } },
+    d3: { get: () => stat3d, set: on => toggle3d(on), k: { get: () => stat3dK, set: v => { stat3dK = v; const i = $('#stat3dK input'); if (i) { i.value = v; i.dispatchEvent(new Event('input')); } else update3d(); } } },
+    border: async () => { try { return await map.getSource('valstybe')?.getData?.(); } catch { return null; } }
+  });
 }
 
 // 3D stulpeliai: teritorijos iškyla pagal |reikšmę| (aukštis normuotas pagal didžiausią), spalva – ta pati skalė
@@ -700,9 +752,82 @@ function rcExtraClick(e) {
     <p class="note">Plotis įvertintas iš ploto kontūro (2 × plotas / perimetras) – tiesiose atkarpose tikslus, sankryžose – apytikslis. Šaltinis: GRPK (Registrų centras, 1:10 000), CC BY 4.0.</p>`); return; }
   if (st) showCard(`<p class="eyebrow">Gatvė</p><h3>${esc(st.properties.full_name || st.properties.name)}</h3>${g ? `<p class="muted">${esc(g.properties.name)}</p>` : ''}
     ${row('Gatvės kodas', esc(String(st.properties.code)))}<p class="note">Registrų centro adresų registras</p>`);
-  else if (g) showCard(`<p class="eyebrow">Gyvenamoji vietovė</p><h3>${esc(g.properties.name)}</h3>
-    ${row('Kodas', esc(String(g.properties.code)))}<p class="note">Registrų centro adresų registras. Pavadinimas – kilmininko linksniu, kaip registre.</p>`);
+  else if (g) areaCard('gyv', g.properties, e.lngLat);
 }
+// ---------- gyvenamųjų ir kadastro vietovių kortelė: visa riba, gyventojai, Vikipedija, sudėjimas, brėžinys, paketai ----------
+const unionGeoms = gs => {
+  if (!gs.length) return null;
+  let u = null;
+  try { u = gs.length === 1 ? turf.feature(gs[0]) : turf.union(turf.featureCollection(gs.map(g => turf.feature(g)))); } catch (err) { console.warn('union', err); }
+  return u?.geometry || null;
+};
+const onceIdle = () => new Promise(r => { map.once('idle', r); setTimeout(r, 4000); });
+// gyvenamoji vietovė PMTiles plytelėse supjaustyta – surenkamos visos dalys; jei riba išeina už ekrano, žemėlapis atitraukiamas ir surenkama dar kartą
+async function gyvGeom(code) {
+  let g = null;
+  for (let i = 0; i < 3; i++) {
+    const fs = map.querySourceFeatures('rc-gyv', { sourceLayer: 'residential_areas', filter: ['==', ['get', 'code'], code] });
+    g = unionGeoms(fs.map(f => f.geometry)); if (!g) return null;
+    const [w, s, e, n] = turf.bbox(g), b = map.getBounds();
+    if (w > b.getWest() && e < b.getEast() && s > b.getSouth() && n < b.getNorth()) return g;
+    if (map.getZoom() < 8) return g;  // jau labai toli – ką turime
+    map.fitBounds([[w, s], [e, n]], { padding: 80, duration: 0, maxZoom: map.getZoom() }); await onceIdle();
+  }
+  return g;
+}
+let KV_DATA = null;
+const kvGeom = async kodas => {
+  KV_DATA ||= fetch('data/tem/kadastro-vietoves.gz.json?v=' + (window.APP_V || '')).then(async r => JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text())).catch(() => (KV_DATA = null));
+  const d = await KV_DATA; return d?.features.find(f => String(f.properties.kodas) === String(kodas))?.geometry || null;
+};
+const GYV_TIPAI = { 'm.': 'miestas', 'mstl.': 'miestelis', 'k.': 'kaimas', 'vs.': 'viensėdis', 'gyv.': 'gyvenvietė' };
+// Vikipedija: straipsnis ieškomas aplink vietovės centrą (geopaieška), pavadinimas turi sutapti su vietovės vardo pradžia
+async function wikiFor(name, ll) {
+  const stem = name.replace(/\s+(m\.|mstl\.|k\.|vs\.|gyv\.)$/, '').split(/[\s-]/)[0];
+  const st = stem.slice(0, Math.max(4, Math.min(stem.length - 2, 6))).toLowerCase();
+  const api = 'https://lt.wikipedia.org/w/api.php?origin=*&format=json&';
+  const geo = await fetch(api + `action=query&list=geosearch&gscoord=${ll[1]}|${ll[0]}&gsradius=10000&gslimit=50`).then(r => r.json());
+  const hit = (geo.query?.geosearch || []).find(x => x.title.toLowerCase().startsWith(st));
+  if (!hit) return null;
+  const q = await fetch(api + `action=query&prop=extracts|pageimages|info&exintro=1&explaintext=1&exsentences=4&piprop=thumbnail&pithumbsize=320&inprop=url&pageids=${hit.pageid}`).then(r => r.json());
+  const pg = Object.values(q.query?.pages || {})[0]; if (!pg) return null;
+  return { title: pg.title, text: pg.extract || '', url: pg.fullurl || 'https://lt.wikipedia.org/?curid=' + hit.pageid, img: pg.thumbnail?.source };
+}
+async function areaCard(kind, props, lngLat) {
+  const isG = kind === 'gyv', key = isG ? 'g:' + props.code : 'kv:' + props.kodas;
+  const name = isG ? props.name : 'Kadastro vietovė ' + props.kodas;
+  const tip = isG ? GYV_TIPAI[(props.name.match(/\S+$/) || [''])[0]] : '';
+  showCard(`<p class="eyebrow">${isG ? 'Gyvenamoji vietovė' + (tip ? ' · ' + tip : '') : 'Kadastro vietovė'}</p><h3>${esc(isG ? props.name : props.kodas)}</h3>
+    <div id="arWhere"></div><div id="arRows"><p class="hint">Skaičiuojama riba ir gyventojai…</p></div><div id="arWiki"></div>
+    <div class="act-groups"><div class="act-g"><span class="act-l">Ribos ir plotas</span><div class="btnrow">
+      <button data-act="merge" title="Pridėti prie sudedamo ploto ir spausti kitas teritorijas">Sudėti su kitomis</button>
+      <button data-act="areaDraw" title="Nukopijuoti ribą į brėžinius – galėsi tempti kampus, karpyti, sujungti">Išsaugoti kaip brėžinį</button></div></div></div>
+    <div id="arPkgs"></div>
+    <p class="src">${isG ? 'Registrų centro adresų registras (CC BY 4.0). Pavadinimas – kilmininko linksniu, kaip registre. Gyvenamųjų vietovių ribos dengia beveik visą Lietuvą – kaimo vietovei priklauso ir aplinkiniai laukai bei miškai.' : 'Kadastro vietovė – teritorija, pagal kurią numeruojami žemės sklypai (pirmi 4 kadastro numerio skaitmenys). Ribos atkurtos iš sklypų, ~30 m tikslumu. © Registrų centras (CC BY 4.0).'}</p>`);
+  const card = $('#cardBody');
+  const geom = isG ? await gyvGeom(props.code) : await kvGeom(props.kodas);
+  if (!card.contains($('#arRows'))) return;
+  if (!geom) { $('#arRows').innerHTML = '<p class="note">Ribos nepavyko surinkti – priartink ir spausk dar kartą.</p>'; return; }
+  const f = { type: 'Feature', properties: { name, _key: key, code: props.code, kodas: props.kodas }, geometry: geom };
+  cardFeature = { lvl: 'area', f }; setSel(f);
+  const area = turf.area(f);
+  const sen = parentOf(f, 'seniunijos'), sav = parentOf(f, 'savivaldybes');
+  $('#arWhere').innerHTML = `<p class="muted">${[sen && !sen.properties.gap ? sen.properties.name : '', sav?.properties.name || props.sav || ''].filter(Boolean).map(esc).join(' · ')}</p>`;
+  try { await loadPopGrid(); } catch { }
+  const est = populationIn(f), pop = Math.round(est.sum || 0);
+  $('#arRows').innerHTML = `${row('Plotas', area > 1e6 ? fmt(area / 1e6, 2) + ' km²' : fmt(area / 1e4, 1) + ' ha')}
+    ${pop ? row('Gyventojai ≈', fmt(pop < 50 ? pop : Math.round(pop / 10) * 10) + ` <small>(${est.grid ? '2021 m. surašymo 1 km gardelė' : 'pagal savivaldybės tankį'})</small>`) : row('Gyventojai', '<small>pagal 1 km gardelę – negyvenama</small>')}
+    ${pop && area ? row('Tankis ≈', fmt(pop / (area / 1e6), 1) + ' gyv./km²') : ''}
+    ${!isG ? row('Žemės sklypų', fmt(props.n)) + row('Sklypų plotas', fmt(props.ha) + ' ha') : row('Kodas', esc(String(props.code)))}
+    ${est.grid && pop ? '<p class="hint">Gyventojai paskirstyti pagal tai, kokia 1 km kvadratų dalis patenka į ribą – mažoms vietovėms tai apytikslis įvertis.</p>' : ''}`;
+  if (pkgs) $('#arPkgs').innerHTML = pkgs.buttons('admin', 'data-act-pkg');
+  if (isG) wikiFor(props.name, turf.pointOnFeature(f).geometry.coordinates).then(w => {
+    const el = $('#arWiki'); if (!el || !w || !card.contains(el)) return;
+    el.innerHTML = `<div class="ar-wiki">${w.img ? `<img src="${esc(w.img)}" alt="${esc(w.title)}" loading="lazy">` : ''}<p><b>${esc(w.title)}</b> – ${esc(w.text.replace(/^[^–-]*[–-]\s*/, '')).slice(0, 600)}</p>
+      <p class="src"><a href="${esc(w.url)}" target="_blank" rel="noopener">Skaityti Vikipedijoje</a> · tekstas CC BY-SA 4.0</p></div>`;
+  }).catch(() => { });
+}
+window.ltAreaCard = (kind, props, lngLat) => areaCard(kind, props, lngLat);
 const visibleLevels = () => ORDER.filter(l => $('#lyr-' + l).checked);
 
 // ---------- sklypai ----------
@@ -1704,6 +1829,7 @@ function bindUI() {
     if (pk && cardFeature && pkgs) {
       const { lvl, f } = cardFeature;
       if (lvl === 'parcel') pkgs.open(pk, f, { name: 'Sklypas ' + (f.properties.cadastral_number || ''), props: f.properties, fileName: f.properties.name });
+      else if (lvl === 'area') pkgs.open(pk, f, { name: f.properties.name });
       else pkgs.open(pk, f, { name: f.properties.name, lvl, parent: lvl === 'seniunijos' ? parentOf(f, 'savivaldybes')?.properties.name : lvl === 'savivaldybes' ? parentOf(f, 'apskritys')?.properties.name : '' });
       return;
     }
@@ -1711,6 +1837,7 @@ function bindUI() {
     if (a === 'drawHere') { try { localStorage.setItem('ltz-drawtip-off', '1'); } catch { } hideCard?.(); openDraw(true, true); setTool('polygon'); return; }
     if (a === 'drawTipOff') { try { localStorage.setItem('ltz-drawtip-off', '1'); } catch { } document.querySelector('#card .draw-tip')?.remove(); return; }
     if (a === 'merge' && cardFeature) { mergeApi.fromCard(cardFeature); return; }
+    if (a === 'areaDraw' && cardFeature?.lvl === 'area') { const { f } = cardFeature; const g = window.ltPrepGeom ? ltPrepGeom(f.geometry) : f.geometry; hideCard(); if (!drawOpen) openDraw(true, true); drawings.addGeometry(g, f.properties.name); return; }
     if (a === 'edit') startEdit();
     if (a === 'bp') {
       const { lvl, f } = cardFeature, m = lvl === 'savivaldybes' ? f : parentOf(f, 'savivaldybes'); if (!m) return;
@@ -1826,7 +1953,10 @@ function bindUI() {
       const p = pl.length && map.queryRenderedFeatures(e.point, { layers: pl })[0];
       if (p) { const f = parcelFeature(p); return { key: 'p:' + (p.properties.unique_number ?? p.properties.cadastral_number), name: 'Sklypas ' + (p.properties.cadastral_number || ''), geometry: f.geometry }; }
       const g = vis('gyv-fill') && map.queryRenderedFeatures(e.point, { layers: ['gyv-fill'] })[0];
-      if (g) { const u = unionOf(sameParts(['gyv-fill'], 'code', g.properties.code)); if (u) return { key: 'g:' + g.properties.code, name: g.properties.name, geometry: u }; }
+      if (g) return { key: 'g:' + g.properties.code, name: g.properties.name, geometry: null, load: () => gyvGeom(g.properties.code) };
+      const kvL = (map.getStyle().layers || []).filter(l => l.type === 'fill' && l.id.startsWith('tem-kv-') && vis(l.id)).map(l => l.id);
+      const kv = kvL.length && map.queryRenderedFeatures(e.point, { layers: kvL })[0];
+      if (kv) return { key: 'kv:' + kv.properties.kodas, name: 'Kadastro vietovė ' + kv.properties.kodas, geometry: null, load: () => kvGeom(kv.properties.kodas) };
       const hit = pick(e.point);
       if (hit) { const f = data[hit.source].features[hit.id]; return { key: hit.source + ':' + f.properties.name, name: f.properties.name, geometry: f.geometry, lvl: hit.source }; }
       return null;
@@ -1875,6 +2005,7 @@ function bindUI() {
     async function toggle(t) {
       if (!t) return;
       if (parts.has(t.key)) parts.delete(t.key);
+      else if (t.load) { const g = await t.load(); if (!g) return; parts.set(t.key, { ...t, geometry: g }); }
       else { parts.set(t.key, t); const d = await detailed(t); if (parts.get(t.key) === t) parts.set(t.key, d); }
       if (t.drawing && !base) base = t.drawing;
       draw0();
@@ -1900,8 +2031,9 @@ function bindUI() {
       leave() { },
       clear,
       fromCard({ lvl, f }) {
-        const key = lvl === 'parcel' ? 'p:' + (f.properties.unique_number ?? f.properties.cadastral_number) : lvl + ':' + f.properties.name;
+        const key = lvl === 'parcel' ? 'p:' + (f.properties.unique_number ?? f.properties.cadastral_number) : lvl === 'area' ? f.properties._key : lvl + ':' + f.properties.name;
         const name = lvl === 'parcel' ? 'Sklypas ' + (f.properties.cadastral_number || '') : f.properties.name;
+        if (lvl === 'area') lvl = 'parcel';  // detalių ribų nereikia – geometrija jau pilna
         if (!drawOpen) openDraw(true, true);
         if (tool !== 'merge') setTool('merge');
         if (!parts.has(key)) toggle({ key, name, geometry: f.geometry, lvl: lvl === 'parcel' ? null : lvl }); else info();

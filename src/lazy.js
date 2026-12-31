@@ -1,7 +1,7 @@
 // Retai naudojami moduliai kraunami tik prireikus (3D/DXF eksportas, 2D planas): mažiau kodo atidarant svetainę.
 (function () {
   const base = (document.currentScript?.src || '').replace(/lazy\.js.*$/, '');
-  const FILES = { 'model-export': () => window.modelExport, plan2d: () => window.Plan2D };
+  const FILES = { 'model-export': () => window.modelExport, plan2d: () => window.Plan2D, 'share-image': () => window.ShareImage };
   const loading = {};
   function load(name) {
     if (FILES[name]?.()) return Promise.resolve();

@@ -224,6 +224,7 @@
       }
       for (const [l, ps] of byL) {
         let body;
+        if (l.id === 'kv' && window.ltAreaCard) { window.ltAreaCard('kv', ps[0], e.lngLat); continue; }
         if (l.id === 'flood') {
           const r = Math.min(...ps.map(p => p.r)), coast = ps.some(p => p.c);
           body = `<h3>${esc(FLOOD[r][0])}</h3><p class="hint">${coast ? 'Jūros ar marių' : 'Upių'} potvynio grėsmės zona. ${r === 10 ? 'Tai dažniausiai užliejama vieta.' : r === 100 ? 'Kasmet tikimybė apie 1 %.' : 'Užlieja tik retas, ekstremalus potvynis.'}</p>`;
