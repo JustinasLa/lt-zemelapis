@@ -1126,3 +1126,20 @@ body.si-open #map > :not(.maplibregl-canvas-container):not(canvas){display:none!
 .cs-btn,#legendDock .cs-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 11px!important;white-space:nowrap}
 .cs-btn::before,#legendDock .cs-btn::before{position:static;flex:none;margin:0}
 #stat3dBtn::before{margin-top:3px}
+/* telefone kompaktiškesni meniu: mažesni tarpai tarp eilučių ir skyrių (visa eilutė lieka paspaudžiama) */
+@media (hover:none) and (pointer:coarse){
+  label.row{min-height:31px}
+  details.geo-grp > summary{min-height:31px}
+}
+@media (max-width:600px){
+  .drop h2{margin:4px 0 2px;font-size:15px}
+  .drop h2.sub{margin-top:8px;padding-top:8px}
+  .drop label.row{padding:1px 0}
+  .drop details.geo-grp{margin:2px 0;padding:0}
+  .drop .note,.drop .hint{margin:2px 0}
+}
+@media (max-width:600px){
+  .drop .tem-box{margin-top:2px}
+  .drop details.tem-grp{border-bottom:0}
+  .drop details.road-soon{margin-top:6px;padding-top:2px}
+}
