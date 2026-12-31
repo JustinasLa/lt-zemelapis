@@ -120,11 +120,14 @@
     const aw = window.innerWidth - panelW - margin * 2, ah = window.innerHeight - margin * 2 - (panelW ? 0 : 260);
     const k = Math.min(aw / F.w, ah / F.h), w = Math.floor(F.w * k), h = Math.floor(F.h * k);
     const x = margin + Math.floor((aw - w) / 2), y = margin + Math.floor((ah - h) / 2);
+    // žemėlapis piešiamas „virtualiu“ dydžiu (paveikslėlio pikseliai / užrašų dydis) ir ekrane tik sumažinamas –
+    // todėl telefone matyti tas pats kaip didelio ekrano vaizdas, o PNG išeina aukštos raiškos
+    const dW = Math.round(F.w / st.ts), dH = Math.round(F.h / st.ts), sc = w / dW;
     const mc = A.map.getContainer();
-    Object.assign(mc.style, { position: 'fixed', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', zIndex: 9001 });
+    Object.assign(mc.style, { position: 'fixed', left: x + 'px', top: y + 'px', width: dW + 'px', height: dH + 'px', zIndex: 9001, transform: `scale(${sc})`, transformOrigin: '0 0' });
     Object.assign(els.frame.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
     els.cv.width = Math.round(w * devicePixelRatio); els.cv.height = Math.round(h * devicePixelRatio);
-    A.map.resize(); st.fw = w; st.fh = h;
+    A.map.resize(); st.fw = dW; st.fh = dH; st.sc = sc;
     redraw();
   }
   function fit() {
@@ -178,6 +181,7 @@
       <label class="si-f"><span>Stilius</span><select data-si-k="style">${opt(STYLES, st.style)}</select></label>
       <label class="si-f"><span>Užrašai</span><select data-si-k="labels">
         <option value="">nerodyti</option><option value="v">reikšmės</option><option value="nv">pavadinimai ir reikšmės</option><option value="n">pavadinimai</option></select></label>
+      <label class="si-r"><span>Užrašų dydis</span><input type="range" min="0.6" max="2.6" step="0.1" data-si-k="ts" value="${st.ts}"></label>
       <div class="si-checks"><label><input type="checkbox" data-si-k="legend"${st.legend ? ' checked' : ''}> Legenda</label><label><input type="checkbox" data-si-k="source"${st.source ? ' checked' : ''}> Šaltinis</label>
         <label><input type="checkbox" data-si-k="mask"${st.mask ? ' checked' : ''}> Užtamsinti aplink Lietuvą</label></div>
       <fieldset class="si-3d"><legend><label><input type="checkbox" data-si-k="d3"${st.d3 ? ' checked' : ''}> 3D stulpeliai</label></legend>
@@ -196,6 +200,7 @@
     const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     if (k === 'title' || k === 'sub') { st[k] = v; redraw(); return; }
     if (k === 'fmt') { st.fmt = v; layout(); fit(); return; }
+    if (k === 'ts') { st.ts = +v; layout(); fit(); return; }
     if (k === 'style' || k === 'mask') { st[k] = v; applyStyle(); return; }
     if (k === 'legend' || k === 'source') { st[k] = v; redraw(); return; }
     if (k === 'labels') { A.labels.set(v); setTimeout(applyStyle, 60); return; }
@@ -205,6 +210,21 @@
     if (k === 'az' || k === 'polar' || k === 'li') { st[k] = +v; A.map.setLight({ anchor: 'map', color: '#ffffff', intensity: st.li, position: [1.3, st.az, st.polar] }); return; }
   }
 
+  const HANDLERS = ['dragPan', 'scrollZoom', 'touchZoomRotate', 'doubleClickZoom', 'dragRotate', 'keyboard'];
+  function gestures(frame) {
+    const m = A.map, pts = new Map(); let last = null, dist0 = 0, z0 = 0;
+    frame.style.pointerEvents = 'auto'; frame.style.touchAction = 'none'; frame.style.cursor = 'grab';
+    const two = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    frame.addEventListener('pointerdown', e => { frame.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = { x: e.clientX, y: e.clientY }; if (pts.size === 2) { dist0 = two(); z0 = m.getZoom(); } });
+    frame.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) { m.jumpTo({ zoom: z0 + Math.log2(two() / dist0) }); return; }
+      m.panBy([-(e.clientX - last.x) / st.sc, -(e.clientY - last.y) / st.sc], { duration: 0 }); last = { x: e.clientX, y: e.clientY };
+    });
+    const up = e => { pts.delete(e.pointerId); const r = [...pts.values()][0]; if (r) last = { ...r }; };
+    frame.addEventListener('pointerup', up); frame.addEventListener('pointercancel', up);
+    frame.addEventListener('wheel', e => { e.preventDefault(); m.jumpTo({ zoom: m.getZoom() - e.deltaY / 400 }); }, { passive: false });
+  }
   function open(api) {
     if (els) return;
     A = api; const c = A.ctx(); if (!c) return;
@@ -214,7 +234,7 @@
       paint: Object.fromEntries(baseIds().map(id => [id, ['raster-saturation', 'raster-brightness-max', 'raster-brightness-min'].map(p => m.getPaintProperty(id, p))])),
       light: m.getLight?.(), bg: m.getLayer('bg') ? m.getPaintProperty('bg', 'background-color') : null, d3: A.d3.get(), labels: A.labels.get(), k: A.d3.k.get() };
     st = { fmt: 'sq', style: 'light', title: c.title || '', sub: c.sub || '', legend: true, source: true, mask: true, d3: saved.d3, k: saved.k,
-      pitch: saved.d3 ? 50 : 0, bearing: saved.d3 ? -12 : 0, az: 210, polar: 40, li: 0.45, fw: 0, fh: 0 };
+      pitch: saved.d3 ? 50 : 0, bearing: saved.d3 ? -12 : 0, az: 210, polar: 40, li: 0.45, fw: 0, fh: 0, ts: 1.4 };
     if (!saved.labels) A.labels.set('nv');
     document.body.classList.add('si-open');
     const back = document.createElement('div'); back.className = 'si-back';
@@ -229,6 +249,7 @@
     panel.addEventListener('click', e => { const a = e.target.closest('[data-si]')?.dataset.si; if (a === 'close') close(); if (a === 'dl') download(); if (a === 'share') share(); if (a === 'fit') fit(); });
     els.key = e => { if (e.key === 'Escape') close(); }; document.addEventListener('keydown', els.key);
     els.rs = () => layout(); window.addEventListener('resize', els.rs);
+    els.handlers = HANDLERS.filter(h => m[h]?.isEnabled?.()); els.handlers.forEach(h => m[h].disable()); gestures(frame);
     layout(); fit(); applyStyle(); addMask();
   }
   function close() {
@@ -243,7 +264,7 @@
     }
     if (saved.light) m.setLight(saved.light);
     A.labels.set(saved.labels); if (A.d3.get() !== saved.d3) A.d3.set(saved.d3); if (A.d3.k.get() !== saved.k) A.d3.k.set(saved.k);
-    m.getContainer().setAttribute('style', saved.style);
+    m.getContainer().setAttribute('style', saved.style); els.handlers.forEach(h => m[h]?.enable());
     document.removeEventListener('keydown', els.key); window.removeEventListener('resize', els.rs);
     els.back.remove(); els.frame.remove(); els.panel.remove(); els = null;
     document.body.classList.remove('si-open');

@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-31', 'Paveikslėlis dalinimuisi: pasirenkamas užrašų dydis, o žemėlapis paruošiamas kaip dideliame ekrane – telefone padarytas paveikslėlis toks pat raiškus ir tvarkingas. Telefone sutvarkyti legendos mygtukai.'],
     ['2026-12-31', 'Statistika: užrašai ant žemėlapio (pavadinimai ir (ar) reikšmės kiekvienoje teritorijoje) ir „Paveikslėlis dalinimuisi“ – gražus PNG socialiniams tinklams: keli formatai (1:1, 1,91:1, 4:5, 9:16), švarus arba žemėlapio stilius, 3D stulpeliai su šviesos kryptimi, antraštė, legenda ir šaltinis.'],
     ['2026-12-31', 'Gyvenamųjų ir kadastro vietovių kortelės: paspaudus vietovę – visa jos riba, plotas, gyventojai ir tankis (pagal 2021 m. surašymo 1 km gardelę), seniūnija ir savivaldybė, Vikipedijos aprašas su nuotrauka. Vietovę galima sudėti su kitomis teritorijomis, išsaugoti kaip brėžinį (keisti formą) ir gauti teritorijos apžvalgą ar gamtos ir žemės paketą.'],
     ['2026-12-31', 'Statistikoje – gyventojų skaičius pagal seniūnijas (2021 m. surašymas). 3D režime ribos slepiamos, stulpelių aukštį galima keisti slankikliu, o neigiamos reikšmės ir pokyčiai rodomi kaip duobės.'],

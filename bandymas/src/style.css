@@ -1122,3 +1122,7 @@ body.si-open #legendDock,body.si-open #card{visibility:hidden}
 @media (max-width:760px){.si-panel{top:auto;height:260px;width:100%}}
 .stat-extra select{max-width:150px}
 body.si-open #map > :not(.maplibregl-canvas-container):not(canvas){display:none!important}
+/* ikona – eilutėje, ne absoliuti (telefone mygtukų paraštės perrašomos ir ikona užlipdavo ant teksto) */
+.cs-btn,#legendDock .cs-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 11px!important;white-space:nowrap}
+.cs-btn::before,#legendDock .cs-btn::before{position:static;flex:none;margin:0}
+#stat3dBtn::before{margin-top:3px}
