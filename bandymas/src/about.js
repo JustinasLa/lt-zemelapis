@@ -6,6 +6,7 @@
   const CONTACT_EMAIL = ['lt.zemelapis', 'gmail.com'].join('@');
   const DONATE_URL = '';      // aukų nuoroda (Contribee, Buy Me a Coffee ir pan.) – kai bus sukurta paskyra
   const NEWS = [
+    ['2026-12-31', 'Gyvenamųjų ir kadastro vietovių kortelės: paspaudus vietovę – visa jos riba, plotas, gyventojai ir tankis (pagal 2021 m. surašymo 1 km gardelę), seniūnija ir savivaldybė, Vikipedijos aprašas su nuotrauka. Vietovę galima sudėti su kitomis teritorijomis, išsaugoti kaip brėžinį (keisti formą) ir gauti teritorijos apžvalgą ar gamtos ir žemės paketą.'],
     ['2026-12-31', 'Statistikoje – gyventojų skaičius pagal seniūnijas (2021 m. surašymas). 3D režime ribos slepiamos, stulpelių aukštį galima keisti slankikliu, o neigiamos reikšmės ir pokyčiai rodomi kaip duobės.'],
     ['2026-12-31', 'Istorija: „Baltų gentys“ laikotarpis prailgintas į senovę – du nauji žemėlapiai: baltų archeologinės kultūros geležies amžiuje (VI–III a. pr. Kr., pagal M. Gimbutienę) ir baltai su kaimynais IX–X a. (pagal Ju. Koriakovą), su goliadais prie Maskvos, slavų ir finų gentimis.'],
     ['2026-12-31', 'Statistika: du nauji būdai žiūrėti. „Palyginti su laikotarpiu“ – pasirinkus antrus metus žemėlapis rodo pokytį tarp jų (skirtumą arba procentais; mėlyna – didėjo, raudona – mažėjo). Mygtukas „3D“ legendoje – teritorijos iškyla stulpeliais pagal reikšmę.'],
