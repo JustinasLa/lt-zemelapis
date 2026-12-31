@@ -31,20 +31,23 @@
     const widthM = ['case', ['==', ['get', 'ramp'], 1], 5, ...GROUPS.flatMap(g => [g[4], g[3]]), 3];
     const color = ['case', ...GROUPS.flatMap(g => [g[4], g[2]]), '#adb5bd'];
     // pločio pikseliais formulė: px/m = 2^z / 44 895 (MapLibre: 512 px pasaulis z0) (ties 55° platuma)
-    const wpx = (add = 0) => ['interpolate', ['exponential', 2], ['zoom'], 12, ['+', add * 0.6, ['max', 0.6, ['*', widthM, 0.0912]]], 20, ['+', add * 2, ['*', widthM, 23.36]]];
+    const wpx = (add = 0) => ['interpolate', ['exponential', 2], ['zoom'], 5, ['+', add * 0.3, ['*', baseW, 0.28]], 11, ['+', add * 0.5, ['*', baseW, 0.42]], 12, ['+', add * 0.6, ['max', 0.6, ['*', widthM, 0.0912]]], 20, ['+', add * 2, ['*', widthM, 23.36]]];
     // linijų vaizdui – storis pagal svarbą (px), ne metrais
     const PXB = { mag: 4, kra: 3.6, raj: 3.1, vie: 2.6, gat: 2.1, pri: 1.3, lau: 1.3, pes: 1, dvi: 1.2 };
     const baseW = ['case', ...GROUPS.flatMap(g => [g[4], PXB[g[0]]]), 1];
-    const lpx = (add = 0) => ['interpolate', ['linear'], ['zoom'], 12, ['+', add * 0.6, ['*', baseW, 0.45]], 17, ['+', add, ['*', baseW, 1.9]], 20, ['+', add, ['*', baseW, 3]]];
+    const lpx = (add = 0) => ['interpolate', ['linear'], ['zoom'], 5, ['+', add * 0.3, ['*', baseW, 0.28]], 9, ['+', add * 0.45, ['*', baseW, 0.38]], 12, ['+', add * 0.6, ['*', baseW, 0.45]], 17, ['+', add, ['*', baseW, 1.9]], 20, ['+', add, ['*', baseW, 3]]];
     const THIN = ['pri', 'lau', 'pes', 'dvi'];  // plotis matosi tik dangos plotuose – šie rodomi linijomis visada
     const COLS = { auto: ['Automatinė', null], geltona: ['Geltona', '#ffd43b'], balta: ['Balta', '#ffffff'], oranzine: ['Oranžinė', '#ff922b'], tamsi: ['Asfalto tamsi', '#3f3f46'], pilka: ['Pilka', '#9f978a'] };
     const dark = () => /^(sat|dark)$/.test(window.currentBase?.() || '');
     const uni = () => COLS[st.col]?.[1] || (dark() ? '#ffd60a' : '#6a4c93');
     const ROADS = ['!', ['in', ['get', 'class'], ['literal', ['rail', 'transit', 'ferry', 'raceway', 'bus_guideway', 'aerialway', 'busway']]]];
     const IDS = ['osmr-case', 'osmr-line', 'osmr-ref', 'osmr-name'];
+    // nuo kokio priartinimo rodoma kategorija: toli – tik magistralės, artėjant – vis smulkesni keliai
+    const MINZ = { mag: 5, kra: 7, raj: 8, vie: 10, gat: 12, pri: 13, lau: 12, pes: 14, dvi: 13 };
+    const byZoom = ['case', ...GROUPS.flatMap(g => [g[4], ['>=', ['zoom'], MINZ[g[0]]]]), ['>=', ['zoom'], 13]];
     function filt() {
       const offs = GROUPS.filter(g => st.off.includes(g[0]) || (st.mode === 'plt' && !st.cat && !THIN.includes(g[0]))).map(g => ['!', g[4]]);
-      return ['all', ROADS, ['!=', ['get', 'brunnel'], 'tunnel'], ...offs];
+      return ['all', ROADS, ['!=', ['get', 'brunnel'], 'tunnel'], byZoom, ...offs];
     }
     // dangos (tikro pločio) sluoksnis kuriamas app.js – čia tik įjungiamas ir nuspalvinamas
     function kd() {
@@ -71,12 +74,12 @@
     function ensure() {
       if (map.getSource('osmr')) return;
       map.addSource('osmr', { type: 'vector', url: SRC, attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> © OpenStreetMap bendraautoriai' });
-      const L = o => map.addLayer({ source: 'osmr', 'source-layer': 'transportation', minzoom: 12, ...o }, before());
+      const L = o => map.addLayer({ source: 'osmr', 'source-layer': 'transportation', minzoom: 5, ...o }, before());
       L({ id: 'osmr-case', type: 'line', filter: filt(), layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': widthM },
         paint: { 'line-color': ['case', ['==', ['get', 'brunnel'], 'bridge'], '#212529', 'rgba(33,37,41,.55)'], 'line-width': wpx(1.6) } });
       L({ id: 'osmr-line', type: 'line', filter: filt(), layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': widthM },
         paint: { 'line-color': color, 'line-width': wpx() } });
-      map.addLayer({ id: 'osmr-ref', type: 'symbol', source: 'osmr', 'source-layer': 'transportation_name', minzoom: 12, filter: ['has', 'ref'],
+      map.addLayer({ id: 'osmr-ref', type: 'symbol', source: 'osmr', 'source-layer': 'transportation_name', minzoom: 8, filter: ['all', ['has', 'ref'], ['any', ['>=', ['zoom'], 12], ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary']]]]],
         layout: { 'symbol-placement': 'line', 'symbol-spacing': 400, 'text-field': ['get', 'ref'], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-rotation-alignment': 'viewport', 'text-padding': 6, visibility: st.refs ? 'visible' : 'none' },
         paint: { 'text-color': '#ffffff', 'text-halo-color': '#c2410c', 'text-halo-width': 3 } });
       map.addLayer({ id: 'osmr-name', type: 'symbol', source: 'osmr', 'source-layer': 'transportation_name', minzoom: 14, filter: ['all', ['has', 'name'], ['!', ['in', ['get', 'class'], ['literal', ['rail', 'transit']]]]],
