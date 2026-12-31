@@ -425,7 +425,7 @@ function applyStats() {
   for (const l of ORDER) { map.setPaintProperty(l + '-fill', 'fill-color', 'rgba(0,0,0,0)'); setVis(l + '-nodata', false); }
   const leg = $('#statLegend'), top = $('#statTop');
   statCtx = null; statScale = null;
-  if (!ind) { leg.hidden = top.hidden = true; ColorScale.close(); update3d(); return; }
+  if (!ind) { leg.hidden = top.hidden = true; ColorScale.close(); update3d(); updateStatLabels(); return; }
   $('#lyr-' + lvl).checked = true; syncAdminVisibility();
   setVis(lvl + '-nodata', true); // be duomenų – pilkas brūkšniavimas
   const vals = data[lvl].features.map(f => f.properties[ind.prop]).filter(v => v != null).sort((a, b) => a - b);
@@ -472,7 +472,59 @@ function paintStats() {
   $('#statClasses').innerHTML = (s.mode === 'class' ? [...sc.classes].filter(q => q.n).reverse().map(q => `<li><i style="background:${q.color}"></i><span>${esc(rng(q))}</span><small>${q.n}</small></li>`).join('') : '')
     + (missing ? `<li><i class="nodata"></i><span>Nėra duomenų</span><small>${missing}</small></li>` : '');
   $('#statClasses').hidden = !$('#statClasses').innerHTML;
-  update3d();
+  update3d(); statExtras(); updateStatLabels();
+}
+// ---------- užrašai ant žemėlapio (pavadinimas ir (ar) reikšmė kiekvienoje teritorijoje) ----------
+let statLbl = ''; try { statLbl = localStorage.getItem('ltz-stat-lbl') || ''; } catch { }
+const lblPts = new WeakMap();
+const shortName = n => String(n || '').replace(' savivaldybė', '').replace(' rajono', ' r.').replace(' miesto', ' m.').replace(' seniūnija', '').replace(' apskritis', ' apskr.');
+function fmtStatShort(v, ind) {
+  const u = ind?.unit || '', pct = u === '%' || /proc/.test(u), plus = ind?.diverging && v > 0 ? '+' : '';
+  const a = Math.abs(v), d = a < 10 ? (a < 1 ? 2 : 1) : a < 100 ? 1 : 0;
+  const num = a >= 100000 ? fmt(v / 1000, 0) + ' tūkst.' : fmt(v, d);
+  return plus + num + (pct ? ' %' : u && u.length <= 6 && !/^\d/.test(u) && !/asmen|gyv\./.test(u) ? ' ' + u : '');
+}
+function updateStatLabels() {
+  const c = statCtx, id = 'stat-lbl';
+  if (!c || !statLbl) { if (map.getLayer(id)) map.removeLayer(id); return; }
+  const fs = [];
+  for (const f of data[c.lvl].features) {
+    const v = f.properties[c.ind.prop]; if (v == null) continue;
+    let pt = lblPts.get(f); if (!pt) { try { pt = turf.pointOnFeature(f).geometry.coordinates; } catch { continue; } lblPts.set(f, pt); }
+    const n = shortName(f.properties.name), val = fmtStatShort(v, c.ind);
+    fs.push({ type: 'Feature', geometry: { type: 'Point', coordinates: pt }, properties: { t: statLbl === 'v' ? val : statLbl === 'n' ? n : n + '\n' + val, k: -Math.abs(v) } });
+  }
+  const fc = { type: 'FeatureCollection', features: fs };
+  if (map.getSource(id)) map.getSource(id).setData(fc); else map.addSource(id, { type: 'geojson', data: fc });
+  if (!map.getLayer(id)) map.addLayer({ id, type: 'symbol', source: id,
+    layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Medium'], 'symbol-sort-key': ['get', 'k'], 'text-padding': 2, 'text-max-width': 8, 'text-line-height': 1.1,
+      'text-size': c.lvl === 'seniunijos' ? ['interpolate', ['linear'], ['zoom'], 7, 9, 10, 12] : c.lvl === 'apskritys' ? 14 : ['interpolate', ['linear'], ['zoom'], 6, 10, 9, 14], 'text-pitch-alignment': 'viewport' },
+    paint: { 'text-color': '#16181d', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.6 } });
+  else map.setLayoutProperty(id, 'text-size', c.lvl === 'seniunijos' ? ['interpolate', ['linear'], ['zoom'], 7, 9, 10, 12] : c.lvl === 'apskritys' ? 14 : ['interpolate', ['linear'], ['zoom'], 6, 10, 9, 14]);
+  try { map.moveLayer(id); } catch { }
+}
+// legendoje: užrašų pasirinkimas ir paveikslėlio dalinimuisi mygtukas
+function statExtras() {
+  const btn = $('#stat3dBtn'); if (!btn || $('#statExtra')) return;
+  const box = document.createElement('div'); box.id = 'statExtra'; box.className = 'stat-extra';
+  box.innerHTML = `<label><span>Užrašai</span><select aria-label="Užrašai ant žemėlapio">
+      <option value="">nerodyti</option><option value="v">reikšmės</option><option value="nv">pavadinimai ir reikšmės</option><option value="n">pavadinimai</option></select></label>
+    <button type="button" class="cs-btn share-img-btn" title="Paruošti gražų paveikslėlį socialiniams tinklams">Paveikslėlis dalinimuisi</button>`;
+  (btn.closest('.leg-head') || btn.parentElement).after(box);
+  const sel = box.querySelector('select'); sel.value = statLbl;
+  sel.onchange = () => { statLbl = sel.value; try { localStorage.setItem('ltz-stat-lbl', statLbl); } catch { } updateStatLabels(); document.dispatchEvent(new CustomEvent('stat-lbl')); };
+  box.querySelector('.share-img-btn').onclick = () => openShareImage();
+}
+async function openShareImage() {
+  if (!statCtx) return;
+  await (window.ltLazy ? ltLazy.need('share-image') : Promise.resolve()).catch(() => { });
+  window.ShareImage?.open({
+    map, esc, fmt, fmtStatShort, shortName,
+    ctx: () => statCtx && { ...statCtx, scale: statScale, title: statCtx.ind.label, sub: [statCtx.ind.sub, statCtx.ind.period].filter(Boolean).join(' · '), source: statCtx.ind.source || '', unit: statCtx.ind.unit || '' },
+    labels: { get: () => statLbl, set: v => { statLbl = v; const sel = $('#statExtra select'); if (sel) sel.value = v; updateStatLabels(); } },
+    d3: { get: () => stat3d, set: on => toggle3d(on), k: { get: () => stat3dK, set: v => { stat3dK = v; const i = $('#stat3dK input'); if (i) { i.value = v; i.dispatchEvent(new Event('input')); } else update3d(); } } },
+    border: async () => { try { return await map.getSource('valstybe')?.getData?.(); } catch { return null; } }
+  });
 }
 
 // 3D stulpeliai: teritorijos iškyla pagal |reikšmę| (aukštis normuotas pagal didžiausią), spalva – ta pati skalė
