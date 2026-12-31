@@ -1693,12 +1693,29 @@ function setTool(t) {
   $$('#toolbar button').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   // telefone braižant – langas susitraukia iki įrankių juostelės, kad liktų vietos žemėlapiui
   $('#drawPanel')?.classList.toggle('dr-drawing', !['static', 'select'].includes(t));
-  $('#drawHint').textContent = (t === 'freehand' && isTouch() ? 'Vesk pirštu – piešk formą. Atleidus pirštą forma užsidaro. Žemėlapį stumdyk dviem pirštais.' : HINTS[t]) || '';
+  $('#drawHint').textContent = (t === 'freehand' && isTouch() ? 'Vesk vienu pirštu – piešk formą, atleidus ji užsidaro. Dviem pirštais stumdyk ir artink žemėlapį – tada nepiešiama.' : HINTS[t]) || '';
   $('#hoverTip').hidden = true;
   // laisva ranka telefone: vienas pirštas piešia, žemėlapis nejuda (stumdyti ir priartinti – dviem pirštais)
-  if (isTouch()) { const fh = t === 'freehand'; if (fh) map.dragPan.disable(); else if (!map.dragPan.isEnabled()) map.dragPan.enable(); map.getCanvasContainer().style.touchAction = fh ? 'none' : ''; map.getCanvas().style.touchAction = fh ? 'none' : ''; }
+  if (isTouch()) freehandTouch(t === 'freehand');
 }
 function isTouch() { return matchMedia('(pointer: coarse)').matches; }
+// laisva ranka telefone: vienas pirštas piešia; du pirštai – stumdo ir priartina žemėlapį, o pradėtas piešinys atšaukiamas
+// (MapLibre vieno piršto tempimą išjungiame – touchPan reikalauja ≥2 pirštų, kaip „cooperativeGestures“ režime)
+let fhOn = false, fhMulti = false, fhBound = false;
+function freehandTouch(on) {
+  fhOn = on;
+  const tp = map.handlers?._handlersById?.touchPan;
+  if (tp) { if (on) { tp._fhOrig ||= tp._shouldBePrevented; tp._shouldBePrevented = n => n < 2; } else if (tp._fhOrig) { tp._shouldBePrevented = tp._fhOrig; delete tp._fhOrig; } }
+  if (!map.dragPan.isEnabled()) map.dragPan.enable();
+  if (fhBound) return; fhBound = true;
+  const el = map.getCanvasContainer();
+  el.addEventListener('touchstart', e => {
+    if (!fhOn || e.touches.length < 2 || fhMulti) return;
+    fhMulti = true; try { draw.setMode('static'); } catch { }   // nutraukia pradėtą liniją, kol judinama dviem pirštais
+  }, { capture: true, passive: true });
+  const end = e => { if (fhMulti && e.touches.length === 0) { fhMulti = false; if (fhOn && tool === 'freehand') try { draw.setMode('freehand'); } catch { } } };
+  el.addEventListener('touchend', end, { capture: true, passive: true }); el.addEventListener('touchcancel', end, { capture: true, passive: true });
+}
 
 // ribos koregavimas
 function startEdit() {
